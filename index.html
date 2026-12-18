@@ -506,13 +506,24 @@ function mathProblems(op, diff, seed, n = 300){
    Leave apiKey empty to skip Firebase: the game then uses Claude's shared room when it runs
    as a Claude artifact, or syncs only tabs of one browser.
    ===================================================================== */
-const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",   // Realtime Database URL, e.g. https://your-project-default-rtdb.firebaseio.com
-  projectId: "",
-  appId: ""
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDkRcGTOLnpnmJobRgjnC4O4uNpW9p65iI",
+  authDomain: "symposium-ff781.firebaseapp.com",
+  databaseURL: "https://symposium-ff781-default-rtdb.firebaseio.com",
+  projectId: "symposium-ff781",
+  storageBucket: "symposium-ff781.firebasestorage.app",
+  messagingSenderId: "1018870216033",
+  appId: "1:1018870216033:web:c17bc4c47799b6c98bc120"
 };
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 // Separate parties can use separate rooms: add ?room=name to the page address (letters, digits, dashes).
 const ROOM = (new URLSearchParams(location.search).get("room") || "main").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) || "main";
