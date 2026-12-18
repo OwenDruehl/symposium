@@ -979,7 +979,7 @@ function hostPanelHTML(){
     ? `<div class="card signin-card"><h3>You’re playing</h3><p style="margin:0">Signed in as <b>${esc(H.playing)}</b>. Answer keys are hidden from you until each reveal.</p>
         <div class="actions"><button class="small" id="signOut">Stop playing (controller only)</button></div></div>`
     : `<div class="card signin-card"><h3>Play too</h3><p class="muted" style="margin:0 0 8px">Sign in with a name to play alongside everyone. The controls move to a bar on the side.</p>
-        <div class="row"><label style="flex:2">Your name<input id="hostNameIn" type="text" maxlength="24" placeholder="e.g. Hypatia" value="${esc(store.get("sym.name", ""))}"></label>
+        <div class="row"><label style="flex:2">Your name<input id="hostNameIn" type="text" maxlength="24" placeholder="e.g. dingle" value="${esc(store.get("sym.name", ""))}"></label>
         <button class="primary" id="signIn">Sign in &amp; play</button></div></div>`;
   return `
   <div class="host">
