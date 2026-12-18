@@ -268,6 +268,7 @@
   <div class="modal-card" role="dialog" aria-labelledby="addH">
     <div class="modal-head"><h2 id="addH" style="margin:0">Additions</h2><button class="small" id="addClose" type="button">Close</button></div>
     <p class="muted" style="margin:6px 0 0">Submit a new question. The controller can play it under the <b>Additions</b> topic.</p>
+    <p class="note" id="addWhere"></p>
     <label>Question title<input id="addTitle" type="text" maxlength="120" placeholder="e.g. Planets in the Solar System"></label>
     <label>Answers<textarea id="addText" rows="7" placeholder="Earth, Mars, Jupiter, Saturn, Venus, Mercury, Uranus, Neptune"></textarea></label>
     <p class="note"><b>Separate each answer with a comma.</b> List the most obvious answers first and the most obscure last — the order sets how rare (and how valuable) each answer is. Use “/” for other accepted spellings, e.g. <i>USA / United States</i>.</p>
@@ -499,6 +500,44 @@ function mathProblems(op, diff, seed, n = 300){
 /* =====================================================================
    NETWORK — shared room (everyone who has the page open) + same-browser tabs fallback
    ===================================================================== */
+/* =====================================================================
+   FIREBASE (optional) — live multiplayer for copies hosted outside Claude, e.g. GitHub Pages.
+   Paste your web app's config below (Firebase console → Project settings → Your apps).
+   Leave apiKey empty to skip Firebase: the game then uses Claude's shared room when it runs
+   as a Claude artifact, or syncs only tabs of one browser.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",   // Realtime Database URL, e.g. https://your-project-default-rtdb.firebaseio.com
+  projectId: "",
+  appId: ""
+};
+const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+// Separate parties can use separate rooms: add ?room=name to the page address (letters, digits, dashes).
+const ROOM = (new URLSearchParams(location.search).get("room") || "main").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) || "main";
+const FB = {on: false, db: null, api: null, uid: null, error: ""};
+async function initFirebase(){
+  if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL) return false;
+  try {
+    const [appM, dbM, authM] = await Promise.all([
+      import(FIREBASE_SDK + "firebase-app.js"),
+      import(FIREBASE_SDK + "firebase-database.js"),
+      import(FIREBASE_SDK + "firebase-auth.js")
+    ]);
+    const app = appM.initializeApp(FIREBASE_CONFIG);
+    const cred = await authM.signInAnonymously(authM.getAuth(app)); // needs Anonymous sign-in turned on
+    FB.uid = cred.user.uid;
+    FB.db = dbM.getDatabase(app); FB.api = dbM; FB.on = true;
+    return true;
+  } catch (e) {
+    FB.error = String(e && (e.code || e.message) || e);
+    console.warn("Firebase unavailable — falling back.", e);
+    return false;
+  }
+}
+const fbRef = path => FB.api.ref(FB.db, path);
+
 const Net = {
   cid: store.get("sym.cid", null, true) || (() => { const c = uid() + uid(); store.set("sym.cid", c, true); return c; })(),
   room: null, bc: null, connected: false, roomTried: false,
@@ -509,11 +548,50 @@ const Net = {
     setInterval(() => this._beat(), 2000);
     setInterval(() => this._expire(), 2500);
     window.addEventListener("pagehide", () => { try { this.bc && this.bc.postMessage({k:"bye", cid:this.cid}); } catch (e) {} });
-    if (window.claude && typeof window.claude.use === "function") {
-      window.claude.use("room").then(r => { this.roomTried = true; if (r) { this.room = r; this._wire(); } updateConn(); })
-        .catch(() => { this.roomTried = true; updateConn(); });
-    } else { this.roomTried = true; }
     updateConn();
+    initFirebase().then(ok => {
+      if (ok) { this._wireFb(); Bank.connectFirebase(); updateConn(); return; }
+      Bank.connectArtifactDb();
+      if (window.claude && typeof window.claude.use === "function") {
+        window.claude.use("room").then(r => { this.roomTried = true; if (r) { this.room = r; this._wire(); } updateConn(); })
+          .catch(() => { this.roomTried = true; updateConn(); });
+      } else { this.roomTried = true; updateConn(); }
+    });
+  },
+  // ---- Firebase transport: rooms/<ROOM>/{state, board, subok} hold JSON strings; peers/<cid> = {j: JSON, t}
+  _wireFb(){
+    this.fbMode = true; this.fbSubs = new Set(); this.fbDisc = new Set();
+    FB.api.onValue(fbRef(".info/connected"), s => { this.connected = !!s.val(); updateConn(); if (this.connected && Object.keys(this.me).length) this._fbPresence(true); });
+    FB.api.onValue(fbRef(`rooms/${ROOM}/peers`), snap => {
+      const all = snap.val() || {}, seen = new Set(); let joined = false;
+      for (const [cid, v] of Object.entries(all)) {
+        if (cid === this.cid || !v || typeof v.j !== "string") continue;
+        let p; try { p = JSON.parse(v.j); } catch (e) { continue; }
+        if (!p || typeof p !== "object") continue;
+        p.cid = cid; seen.add(cid);
+        if (!this.peers.has(cid) || this.peers.get(cid).src !== "fb") joined = true;
+        this.peers.set(cid, {p, seen: Date.now(), src: "fb"});
+      }
+      for (const [cid, e] of this.peers) if (e.src === "fb" && !seen.has(cid)) this.peers.delete(cid);
+      if (joined) this.joinListeners.forEach(f => f());
+      this._changed();
+    }, () => {});
+    Object.keys(this.evt).forEach(t => this._fbOn(t));
+    if (Object.keys(this.me).length) this._fbPresence(true);
+  },
+  _fbOn(t){
+    if (!this.fbMode || this.fbSubs.has(t)) return;
+    this.fbSubs.add(t);
+    FB.api.onValue(fbRef(`rooms/${ROOM}/${t}`), s => {
+      const v = s.val(); let d = null;
+      if (typeof v === "string") { try { d = JSON.parse(v); } catch (e) {} }
+      this._dispatch(t, d);
+    }, () => {});
+  },
+  _fbPresence(force){
+    const r = fbRef(`rooms/${ROOM}/peers/${this.cid}`);
+    if (force || !this._fbPresDisc) { FB.api.onDisconnect(r).remove().catch(() => {}); this._fbPresDisc = true; }
+    FB.api.set(r, {j: JSON.stringify(this.me), t: Date.now()}).catch(() => {});
   },
   _wire(){
     const r = this.room;
@@ -543,10 +621,17 @@ const Net = {
     this.roomSubs.add(t);
     this.room.on(t, m => { if (m.sameTab) return; this._dispatch(t, m.data); }, () => {});
   },
-  on(topic, fn){ (this.evt[topic] = this.evt[topic] || []).push(fn); this._roomOn(topic); },
+  on(topic, fn){ (this.evt[topic] = this.evt[topic] || []).push(fn); this._roomOn(topic); this._fbOn(topic); },
   _dispatch(t, d){ (this.evt[t] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); },
   emit(topic, data){
     try { this.bc && this.bc.postMessage({k:"e", t:topic, d:data}); } catch (e) {}
+    if (this.fbMode) {
+      const r = fbRef(`rooms/${ROOM}/${topic}`);
+      // when the controller's screen goes away, clear its game so nobody stays frozen
+      if (topic !== "subok" && !this.fbDisc.has(topic)) { this.fbDisc.add(topic); FB.api.onDisconnect(r).remove().catch(() => {}); }
+      FB.api.set(r, JSON.stringify(data)).catch(err => { if (!this._fbWarned) { this._fbWarned = true; toast("Firebase refused a write — check the database rules.", 7000); } });
+      return;
+    }
     if (this.room) this.room.emit(topic, data).catch(err => {
       if (err && err.code === "not_permitted" && !this._warned) { this._warned = true; toast("Your screen can’t broadcast here — only people with Editor access to this artifact can be the controller.", 7000); }
     });
@@ -554,7 +639,8 @@ const Net = {
   presence(patch){
     for (const [k, v] of Object.entries(patch)) { if (v === null) delete this.me[k]; else this.me[k] = v; }
     this._beat();
-    if (this.room) this.room.presence(patch).catch(() => {});
+    if (this.fbMode) this._fbPresence(false);
+    else if (this.room) this.room.presence(patch).catch(() => {});
     this._changed();
   },
   _beat(){ if (this.bc && this.me.cid) { try { this.bc.postMessage({k:"p", p:this.me}); } catch (e) {} } },
@@ -563,7 +649,7 @@ const Net = {
     if (m.k === "e") this._dispatch(m.t, m.d);
     else if (m.k === "p" && m.p && typeof m.p.cid === "string" && m.p.cid !== this.cid) {
       const ex = this.peers.get(m.p.cid);
-      if (ex && ex.src === "room") { ex.seen = Date.now(); return; }
+      if (ex && ex.src !== "bc") { ex.seen = Date.now(); return; }
       const changed = !ex || JSON.stringify(ex.p) !== JSON.stringify(m.p);
       this.peers.set(m.p.cid, {p: m.p, seen: Date.now(), src: "bc"});
       if (!ex) this.joinListeners.forEach(f => f());
@@ -583,12 +669,13 @@ const Net = {
 function updateConn(){
   const el = $("#conn"); if (!el) return;
   let cls = "", txt = "";
-  if (Net.room && Net.connected) { cls = "on"; txt = "live room"; }
+  if (Net.fbMode) { cls = Net.connected ? "on" : ""; txt = Net.connected ? (ROOM === "main" ? "live · Firebase" : `live · room ${ROOM}`) : "reconnecting…"; }
+  else if (Net.room && Net.connected) { cls = "on"; txt = "live room"; }
   else if (Net.room) { cls = ""; txt = "reconnecting…"; }
   else if (Net.roomTried) { cls = "local"; txt = "this browser only"; }
   else { txt = "connecting…"; }
   el.innerHTML = `<span class="dot ${cls}"></span><span>${txt}</span>`;
-  el.title = cls === "local" ? "No shared room here — screens sync only between tabs of this browser. Open the published artifact link to play across devices." : "";
+  el.title = cls === "local" ? ("No shared room here — screens sync only between tabs of this browser." + (FB.error ? " Firebase error: " + FB.error : " Add your Firebase config to play across devices.")) : "";
 }
 
 /* =====================================================================
@@ -599,8 +686,20 @@ function updateConn(){
    ===================================================================== */
 const Bank = {
   db: null, recs: new Map(), listeners: [], shared: false,
-  init(){
-    (store.get("sym.additions", []) || []).forEach(r => this._put(r, "local"));
+  init(){ (store.get("sym.additions", []) || []).forEach(r => this._put(r, "local")); },
+  // Firebase: additions/<id> = {item, by, at}
+  connectFirebase(){
+    this.fb = true;
+    FB.api.onValue(fbRef("additions"), snap => {
+      const all = snap.val() || {};
+      this.shared = true;
+      for (const [id, r] of this.recs) if (r.src === "fb" && !all[id]) this.recs.delete(id);
+      for (const [id, d] of Object.entries(all)) if (d && typeof d === "object") this._put(Object.assign({}, d, {id}), "fb");
+      this._changed();
+    }, () => { this.shared = false; this._changed(); });
+  },
+  // Claude artifact: shared database collection "additions"
+  connectArtifactDb(){
     if (window.claude && typeof window.claude.use === "function") {
       window.claude.use("db").then(db => {
         if (!db) return;
@@ -632,6 +731,10 @@ const Bank = {
     id = id || this.newId();
     if (this.recs.has(id)) return "dup";
     const rec = {item, by: by || "Anonymous", at: Date.now()};
+    if (this.fb) {
+      try { await FB.api.set(fbRef("additions/" + id), rec); this._put(Object.assign({id}, rec), "fb"); this._changed(); return "shared"; }
+      catch (e) { /* rules refused — keep it on this device */ }
+    }
     if (this.db) {
       try { await this.db.doc("additions/" + id).set(rec); this._put(Object.assign({id}, rec), "db"); this._changed(); return "shared"; }
       catch (e) { /* e.g. a Viewer can't write shared data — keep it on this device */ }
@@ -640,6 +743,7 @@ const Bank = {
   },
   async remove(id){
     const r = this.recs.get(id); if (!r) return;
+    if (r.src === "fb" && this.fb) { try { await FB.api.remove(fbRef("additions/" + id)); } catch (e) { toast("Couldn’t delete that one — check the database rules."); return; } }
     if (r.src === "db" && this.db) { try { await this.db.doc("additions/" + id).delete(); } catch (e) { toast("Couldn’t delete that one — you may not have permission."); return; } }
     this.recs.delete(id); this._saveLocal(); this._changed();
   },
@@ -673,6 +777,7 @@ function rfPrompts(kind){ return kind === "geo" ? geoPrompts() : additionPrompts
 function openAdditions(){
   $("#addErr").textContent = ""; $("#addOk").textContent = "";
   if (!$("#addBy").value) $("#addBy").value = P.name || H.playing || "";
+  $("#addWhere").textContent = Bank.shared ? `Questions are saved to this game’s shared question bank${Bank.fb ? " in Firebase" : ""}.` : "No shared question bank here — questions are saved in this browser only.";
   $("#addModal").hidden = false; $("#addTitle").focus();
 }
 async function submitAddition(){
@@ -686,12 +791,13 @@ async function submitAddition(){
   btn.disabled = true;
   const where = await Bank.add(item, by, id);
   btn.disabled = false;
-  if (where === "shared") ok.textContent = `Saved “${t}” with ${answers.length} answers to the shared bank.`;
-  else if (store.get("sym.role", null, true) === "host") ok.textContent = `Saved “${t}” with ${answers.length} answers on this device.`;
+  const gh = " (GitHub isn’t updated automatically — the controller exports it from Additions → Manage additions.)";
+  if (where === "shared") ok.textContent = `Saved “${t}” with ${answers.length} answers to this game’s shared question bank${Bank.fb ? " (Firebase)" : ""}.` + gh;
+  else if (store.get("sym.role", null, true) === "host") ok.textContent = `Saved “${t}” with ${answers.length} answers in this browser only — there’s no shared question bank here.` + gh;
   else {
     // this device can't write the shared bank: hand it to the controller's screen too
     const sub = {id, by, item};
-    if (JSON.stringify(sub).length <= 2400) { Net.presence({sub}); ok.textContent = `Saved “${t}” (${answers.length} answers). It will reach the controller’s list while their screen is open.`; }
+    if (JSON.stringify(sub).length <= 2400) { Net.presence({sub}); ok.textContent = `Saved “${t}” (${answers.length} answers) in this browser. Keep this page open: it reaches the controller’s list when their screen is open in the same game.` + gh; }
     else ok.textContent = `Saved “${t}” on this device only — it’s too long to send to the controller from here.`;
   }
   $("#addTitle").value = ""; $("#addText").value = "";
@@ -1048,7 +1154,7 @@ function renderRFSetup(st, kind, auto){
   if (!list.some(p => p.id === c.pid)) c.pid = list.length ? list[0].id : "";
   const pr = list.find(p => p.id === c.pid);
   const head = `<div class="stage-head"><span class="badge bg-${kind}">${TOPIC_NAME[kind]}</span><span class="muted">Rare Finds — the rarer the answer, the more it scores.</span></div>`;
-  const store_note = kind === "add" ? `<p class="note">${Bank.shared ? "Additions are saved in this artifact’s shared question bank." : "Additions are saved in this browser only (no shared database here). Use Export / Import below to move them."}</p>` : "";
+  const store_note = kind === "add" ? `<p class="note">${Bank.shared ? (Bank.fb ? "Additions are saved in your Firebase database (additions/)." : "Additions are saved in this artifact’s shared question bank.") : "Additions are saved in this browser only (no shared database here). Use Export / Import below to move them."}</p>` : "";
   let body;
   if (!pr) {
     body = `<p>No additions yet. Anyone can add a question with the <b>Additions</b> button at the top of the page.</p>`;
@@ -1068,7 +1174,7 @@ function renderRFSetup(st, kind, auto){
   const manage = kind !== "add" ? "" : `
     <details style="margin-top:18px" ${list.length ? "" : "open"}><summary><b>Manage additions</b> <span class="muted">(${list.length})</span></summary>
       ${store_note}
-      <div>${Bank.list().map(r => `<div class="bank-row"><span>${esc(r.item[0])} <span class="muted">· ${r.item.length - 1} answers · ${esc(r.by)}${r.src === "local" ? " · this browser" : ""}</span></span><button class="small" data-del="${esc(r.id)}">Delete</button></div>`).join("") || '<p class="muted">Nothing submitted yet.</p>'}</div>
+      <div>${Bank.list().map(r => `<div class="bank-row"><span>${esc(r.item[0])} <span class="muted">· ${r.item.length - 1} answers · ${esc(r.by)}${r.src === "local" ? " · this browser only" : ""}</span></span><button class="small" data-del="${esc(r.id)}">Delete</button></div>`).join("") || '<p class="muted">Nothing submitted yet.</p>'}</div>
       <div class="actions"><button class="small" id="bankCopy">Copy JSON</button><button class="small" id="bankDownload">Download additions.json</button></div>
       <label style="margin-top:12px">Import JSON (an array of arrays: [["Title","Answer 1","Answer 2"], …])<textarea id="bankImport" rows="3" placeholder='[["Planets in the Solar System","Earth","Mars","Jupiter"]]'></textarea></label>
       <div class="actions"><button class="small" id="bankImportBtn">Import</button></div>
@@ -1306,6 +1412,7 @@ function acceptHost(m){
   P.lastHeard = now; return true;
 }
 function onState(m){
+  if (!m) { if (frozen) hideDrink(); return; } // the controller's game was cleared (Firebase)
   if (!acceptHost(m) || m.seq < P.seq) return;
   const prev = P.st; P.seq = m.seq; P.st = m; P.stAt = Date.now();
   if (m.drink && m.drink.on) { if (!frozen || $("#drinkMsg").textContent !== (m.drink.msg || "")) showDrink(String(m.drink.msg || "").slice(0, 80), false); }
