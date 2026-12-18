@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Symposium — a drinking trivia game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap">
+<style>
+  :root{
+    --ink:#0b0b0b; --paper:#ffffff; --muted:#6b6b6b; --line:#d9d9d9;
+    --cream:#f4e9cd; --pin:#d7263d; --gold:#ffd23f; --teal:#1b998b;
+    --blue:#2e86ab; --purple:#6a2c91; --green:#2a9d8f;
+    --ff:#d7263d; --math:#2e86ab; --philo:#6a2c91;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Times New Roman",Times,serif;font-size:18px;line-height:1.35}
+  button,input,select{font-family:"Times New Roman",Times,serif;font-size:1rem;color:var(--ink)}
+  button{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:.5em 1.1em;cursor:pointer;
+    transition:transform .06s ease, background .15s ease, color .15s ease}
+  button:hover:not(:disabled){background:var(--ink);color:#fff}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  button.primary{background:var(--ink);color:#fff}
+  button.primary:hover:not(:disabled){background:#333}
+  button.small{padding:.25em .8em;font-size:.85rem}
+  input[type=text],input[type=number],select{border:2px solid var(--ink);border-radius:10px;padding:.5em .7em;background:#fff;width:100%}
+  input:focus,select:focus{outline:3px solid var(--gold);outline-offset:1px}
+  h1,h2,h3{font-weight:normal;margin:.2em 0 .4em}
+  h1{font-size:2.6rem;letter-spacing:.02em}
+  h2{font-size:1.7rem}
+  h3{font-size:1.15rem;text-transform:uppercase;letter-spacing:.12em}
+  .muted{color:var(--muted)}
+  .hidden{display:none!important}
+
+  /* header */
+  claude-header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--ink);
+    position:sticky;top:0;background:#fff;z-index:20}
+  .brand{font-size:1.35rem;letter-spacing:.32em;text-transform:uppercase;white-space:nowrap}
+  .brand small{letter-spacing:.08em;text-transform:none;font-style:italic;color:var(--muted);font-size:.85rem;margin-left:8px}
+  .hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:.85rem}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:middle}
+  .dot.on{background:var(--teal)} .dot.local{background:var(--gold)}
+  .chip{display:inline-block;border:1.5px solid var(--ink);border-radius:999px;padding:.1em .7em;font-size:.82rem;white-space:nowrap}
+
+  main{max-width:1180px;margin:0 auto;padding:22px 18px 120px}
+
+  /* landing */
+  .landing{max-width:760px;margin:30px auto;text-align:center}
+  .landing .rule{width:80px;height:2px;background:var(--ink);margin:18px auto}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px;text-align:left}
+  .role{border:2px solid var(--ink);border-radius:18px;padding:22px}
+  .role h2{margin-top:0}
+  .games-strip{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .games-strip span{border-radius:999px;padding:.25em .9em;color:#fff;font-size:.9rem}
+
+  /* cards / layout */
+  .card{border:1.5px solid var(--ink);border-radius:16px;padding:18px;background:#fff;margin-bottom:16px}
+  .host{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .tab{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;text-align:left;background:#fff;color:var(--ink);border-radius:14px}
+  .tab .t{font-size:1.1rem}
+  .tab .s{font-size:.8rem;color:var(--muted)}
+  .tab.active{color:#fff}
+  .tab.active .s{color:rgba(255,255,255,.85)}
+  .tab.ff.active{background:var(--ff);border-color:var(--ff)}
+  .tab.math.active{background:var(--math);border-color:var(--math)}
+  .tab.philo.active{background:var(--philo);border-color:var(--philo)}
+  .tab:hover:not(.active){background:#f5f5f5;color:var(--ink)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+  .row > label{flex:1;min-width:140px}
+  label{display:block;font-size:.82rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+  label > select,label > input{margin-top:4px;text-transform:none;letter-spacing:0;color:var(--ink)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .badge{color:#fff;border-radius:999px;padding:.15em .8em;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
+  .bg-ff{background:var(--ff)} .bg-math{background:var(--math)} .bg-philo{background:var(--philo)}
+
+  .list{list-style:none;margin:0;padding:0}
+  .list li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .list li:last-child{border-bottom:none}
+  .tier{display:inline-block;color:#fff;border-radius:999px;padding:.05em .65em;font-size:.78rem;letter-spacing:.06em;white-space:nowrap}
+  .answer-key{columns:2;column-gap:24px;margin:8px 0 0;padding:0;list-style:none}
+  .answer-key li{break-inside:avoid;padding:3px 0;display:flex;justify-content:space-between;gap:8px}
+  .note{font-size:.88rem;color:var(--muted);font-style:italic;margin-top:6px}
+
+  /* drink control */
+  .drink-card{border:2px solid var(--ink)}
+  .drink-btn{width:100%;font-family:"Luckiest Guy","Arial Black",Impact,sans-serif;font-size:2.4rem;letter-spacing:.06em;
+    padding:.35em 0 .2em;background:var(--ink);color:var(--gold);border:3px solid var(--ink);border-radius:18px;
+    box-shadow:6px 6px 0 var(--pin);margin-top:12px}
+  .drink-btn:hover:not(:disabled){background:#000;color:#fff}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+  /* player */
+  .player-wrap{max-width:720px;margin:0 auto}
+  .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
+  .big-q{font-size:2rem;line-height:1.2;margin:6px 0 10px}
+  .ff-card{background:var(--cream);border:2px solid var(--ink);border-radius:20px;padding:22px;position:relative;
+    box-shadow:6px 6px 0 var(--ink)}
+  .ff-label{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase}
+  .ff-card .pin-ico{position:absolute;top:-22px;right:22px;width:38px}
+  .sugg{list-style:none;margin:6px 0 0;padding:0;border:2px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden}
+  .sugg li{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .sugg li:last-child{border-bottom:none}
+  .sugg li:hover,.sugg li.hl{background:var(--ink);color:#fff}
+  .pinned{font-size:1.6rem;margin:10px 0}
+  .err{color:var(--pin);font-size:.9rem;margin-top:6px;min-height:1.2em}
+  .timer{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;margin:12px 0 4px;background:#fff}
+  .timer > div{height:100%;background:var(--ink);transition:width .2s linear}
+  .timer-txt{font-size:.85rem;color:var(--muted);text-align:right}
+  .math-card{border:2px solid var(--math);border-radius:20px;padding:22px;text-align:center;box-shadow:6px 6px 0 var(--math)}
+  .math-problem{font-size:3.6rem;margin:10px 0;font-variant-numeric:tabular-nums}
+  .math-input{font-size:2.2rem!important;text-align:center;max-width:260px;margin:0 auto;display:block}
+  .math-stats{display:flex;justify-content:center;gap:24px;font-size:1.2rem;margin-top:12px}
+  .ok{color:var(--teal)} .bad{color:var(--pin)}
+  .shake{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .philo-card{border:2px solid var(--philo);border-radius:20px;padding:22px;box-shadow:6px 6px 0 var(--philo)}
+  .quote{border-left:4px solid var(--philo);padding:4px 0 4px 14px;margin:16px 0}
+  .quote q{font-size:1.25rem;font-style:italic;quotes:"“" "”"}
+  .quote select{margin-top:8px}
+  .quote .src{font-size:.85rem;color:var(--muted)}
+  .verdict{font-size:.95rem;margin-top:4px}
+  .score-list li .n{display:flex;gap:10px;align-items:center}
+  .rank{width:1.6em;text-align:right;color:var(--muted)}
+  .center{text-align:center}
+  .waiting{text-align:center;padding:50px 10px}
+  .waiting .big{font-size:2rem}
+  .results-table{width:100%;border-collapse:collapse;margin-top:8px}
+  .results-table th,.results-table td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);font-weight:normal}
+  .results-table th{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .results-table tr.click{cursor:pointer}
+  .results-table tr.click:hover{background:#f6f6f6}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:50;max-width:90vw}
+  body.frozen main{pointer-events:none;user-select:none}
+
+  /* ---------- DRINK overlay ---------- */
+  #drink{position:fixed;inset:0;background:#000;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+    font-family:"Luckiest Guy","Arial Black",Impact,sans-serif}
+  #drink[hidden]{display:none}
+  .tape{position:absolute;left:-10%;width:120%;height:46px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;
+    background:repeating-linear-gradient(-45deg,var(--gold) 0 28px,#000 28px 56px);border-top:4px solid #000;border-bottom:4px solid #000;
+    box-shadow:0 0 0 3px var(--gold)}
+  .tape.top{top:7%;transform:rotate(-3deg)}
+  .tape.bot{bottom:7%;transform:rotate(2.5deg)}
+  .tape span{display:inline-block;background:#000;color:var(--gold);padding:2px 14px;margin:0 60px;font-size:1.15rem;letter-spacing:.12em;border-radius:6px}
+  .tape .roll{display:flex;animation:roll 9s linear infinite}
+  .tape.bot .roll{animation-direction:reverse}
+  @keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .sign-wrap{position:relative;animation:wobble 1.6s ease-in-out infinite;transform-origin:50% 0}
+  @keyframes wobble{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+  .sign{position:relative;background:var(--cream);border:9px solid #000;border-radius:34px;padding:34px 46px 26px;text-align:center;
+    box-shadow:16px 16px 0 var(--pin),0 0 0 6px var(--cream),0 0 0 14px #000}
+  .sign::before,.sign::after{content:"";position:absolute;top:14px;width:16px;height:16px;border-radius:50%;background:#000;box-shadow:inset 3px 3px 0 #555}
+  .sign::before{left:14px}.sign::after{right:14px}
+  .sign .warn{font-size:clamp(14px,2.6vw,26px);letter-spacing:.16em;color:#000;display:flex;align-items:center;justify-content:center;gap:12px}
+  .sign .warn svg{width:1.4em;height:1.4em}
+  .drink-word{font-size:clamp(84px,21vw,270px);line-height:.95;margin:6px 0 2px;color:var(--gold);
+    -webkit-text-stroke:clamp(5px,.9vw,11px) #000;paint-order:stroke fill;text-shadow:clamp(5px,.9vw,11px) clamp(5px,.9vw,11px) 0 var(--pin);
+    letter-spacing:.02em;display:flex;justify-content:center}
+  .drink-word span{display:inline-block;animation:hop .9s ease-in-out infinite}
+  .drink-word span:nth-child(2){animation-delay:.1s}.drink-word span:nth-child(3){animation-delay:.2s}
+  .drink-word span:nth-child(4){animation-delay:.3s}.drink-word span:nth-child(5){animation-delay:.4s}
+  @keyframes hop{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-14%) rotate(-4deg)}}
+  .drink-msg{font-family:"Times New Roman",Times,serif;font-size:clamp(20px,3.6vw,38px);color:#000;font-style:italic;min-height:1em;max-width:70vw;margin:0 auto}
+  .pin-top{position:absolute;left:50%;top:-86px;width:78px;transform:translateX(-50%) rotate(8deg);filter:drop-shadow(5px 5px 0 rgba(0,0,0,.0))}
+  .drink-foot{position:absolute;bottom:calc(7% + 70px);color:#9a9a9a;font-family:"Times New Roman",Times,serif;font-size:1rem;letter-spacing:.12em;text-transform:uppercase}
+  #releaseBtn{position:absolute;bottom:22px;right:22px;background:#000;color:#fff;border:2px solid #fff;font-family:"Times New Roman",Times,serif;font-size:1rem}
+  #releaseBtn:hover{background:#fff;color:#000}
+  .splash{position:absolute;width:26px;height:36px;background:var(--gold);border:4px solid #000;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:drip 1.4s ease-in infinite}
+  @keyframes drip{0%{transform:translateY(-20px) scale(.6);opacity:0}20%{opacity:1}100%{transform:translateY(120px) scale(1);opacity:0}}
+
+
+  /* controller playing: controls live in a side bar */
+  #sidebar{position:fixed;top:57px;right:0;bottom:0;width:400px;background:#fff;border-left:2px solid var(--ink);overflow-y:auto;
+    padding:0 16px 40px;z-index:30;transition:transform .25s ease}
+  #sidebar .host{grid-template-columns:1fr;gap:0}
+  #sidebar .tabs{grid-template-columns:1fr}
+  #sidebar .tab{padding:8px 12px}
+  #sidebar .big-q{font-size:1.4rem}
+  #sidebar .answer-key{columns:1}
+  #sidebar{overflow-x:hidden}
+  #sidebar .card{padding:14px}
+  #sidebar .results-table{font-size:.85rem}
+  #sidebar .results-table th,#sidebar .results-table td{padding:5px 3px}
+  #sidebar .results-table th{letter-spacing:.04em;font-size:.7rem}
+  #sidebar .tier{font-size:.7rem;padding:.05em .45em}
+  .sb-head{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:12px 0;margin-bottom:6px;border-bottom:1px solid var(--line);z-index:2}
+  .sb-title{letter-spacing:.2em;text-transform:uppercase}
+  body.ctl-play main{margin-right:400px;max-width:none}
+  body.ctl-play.sb-collapsed main{margin-right:0}
+  body.sb-collapsed #sidebar{transform:translateX(105%)}
+  #sbFloat{display:none;position:fixed;right:16px;bottom:16px;gap:8px;z-index:31}
+  body.ctl-play.sb-collapsed #sbFloat{display:flex}
+  .sb-drink{font-family:"Luckiest Guy","Arial Black",Impact,sans-serif;background:#000;color:var(--gold);border:2px solid #000;box-shadow:3px 3px 0 var(--pin);letter-spacing:.05em}
+  .signin-card{border-style:dashed}
+  @media (max-width:860px){
+    #sidebar{width:100%;top:0;padding-top:0}
+    body.ctl-play main{margin-right:0}
+    body.ctl-play:not(.sb-collapsed) main{display:none}
+  }
+  @media (max-width:860px){
+    .host{grid-template-columns:1fr}
+    .roles{grid-template-columns:1fr}
+    .tabs{grid-template-columns:1fr}
+    .answer-key{columns:1}
+    .brand small{display:none}
+    .big-q{font-size:1.55rem}
+    .math-problem{font-size:2.8rem}
+    .sign{padding:26px 22px 18px}
+  }
+</style>
+</head>
+<body>
+<claude-header>
+  <div class="brand">Symposium<small>a drinking-trivia party</small></div>
+  <div class="hdr-right">
+    <span id="roleChip" class="chip hidden"></span>
+    <span id="conn"><span class="dot"></span><span>connecting…</span></span>
+  </div>
+</claude-header>
+
+<main id="app"></main>
+<div id="sbFloat"><button id="sbDrink" class="sb-drink">DRINK</button><button id="sbOpen" class="primary">◂ Controls</button></div>
+
+<!-- DRINK overlay (shown on every screen when the controller presses DRINK) -->
+<div id="drink" hidden aria-live="assertive">
+  <div class="tape top"><div class="roll" id="tapeTop"></div></div>
+  <div class="sign-wrap">
+    <div class="sign">
+      <svg class="pin-top" viewBox="0 0 60 84" aria-hidden="true">
+        <path d="M30 80 C30 80 6 48 6 28 A24 24 0 0 1 54 28 C54 48 30 80 30 80Z" fill="#d7263d" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="30" cy="28" r="10" fill="#fff" stroke="#000" stroke-width="4"/>
+        <path d="M17 18 Q20 11 27 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+      </svg>
+      <div class="warn">
+        <svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 3 L37 33 H3 Z" fill="#ffd23f" stroke="#000" stroke-width="4" stroke-linejoin="round"/><rect x="18" y="12" width="4" height="11" rx="2"/><circle cx="20" cy="28" r="2.4"/></svg>
+        <span>OFFICIAL WARNING</span>
+        <svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 3 L37 33 H3 Z" fill="#ffd23f" stroke="#000" stroke-width="4" stroke-linejoin="round"/><rect x="18" y="12" width="4" height="11" rx="2"/><circle cx="20" cy="28" r="2.4"/></svg>
+      </div>
+      <div class="drink-word"><span>D</span><span>R</span><span>I</span><span>N</span><span>K</span></div>
+      <div class="drink-msg" id="drinkMsg"></div>
+    </div>
+  </div>
+  <div class="tape bot"><div class="roll" id="tapeBot"></div></div>
+  <div class="drink-foot">Screens frozen by the controller</div>
+  <button id="releaseBtn" hidden>Unfreeze everyone</button>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   DATA
+   ===================================================================== */
+
+// Sovereign states: 193 UN members + Vatican City, Palestine (UN observers) + Kosovo, Taiwan.
+const COUNTRIES = ["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cabo Verde","Cambodia","Cameroon","Canada","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","DR Congo","Costa Rica","Côte d'Ivoire","Croatia","Cuba","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kosovo","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","São Tomé and Príncipe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Yemen","Zambia","Zimbabwe"];
+
+const ALIASES = {
+  "Cape Verde":"Cabo Verde","Republic of the Congo":"Congo","Congo-Brazzaville":"Congo","Congo Republic":"Congo",
+  "Democratic Republic of the Congo":"DR Congo","DRC":"DR Congo","Congo-Kinshasa":"DR Congo","Zaire":"DR Congo",
+  "Ivory Coast":"Côte d'Ivoire","Czech Republic":"Czechia","Swaziland":"Eswatini","Burma":"Myanmar","East Timor":"Timor-Leste",
+  "UK":"United Kingdom","Great Britain":"United Kingdom","Britain":"United Kingdom","England":"United Kingdom","Scotland":"United Kingdom",
+  "Wales":"United Kingdom","Northern Ireland":"United Kingdom","USA":"United States","US":"United States",
+  "United States of America":"United States","America":"United States","UAE":"United Arab Emirates","Holland":"Netherlands",
+  "Turkiye":"Turkey","Türkiye":"Turkey","Vatican":"Vatican City","Holy See":"Vatican City","Macedonia":"North Macedonia",
+  "Lao PDR":"Laos","Russian Federation":"Russia","The Gambia":"Gambia","The Bahamas":"Bahamas",
+  "Federated States of Micronesia":"Micronesia","Brunei Darussalam":"Brunei","Viet Nam":"Vietnam","Korea, South":"South Korea",
+  "Korea, North":"North Korea","Republic of Korea":"South Korea","DPRK":"North Korea","Persia":"Iran","Soviet Union":"Russia","USSR":"Russia",
+  "West Germany":"Germany","Bosnia":"Bosnia and Herzegovina","Trinidad":"Trinidad and Tobago","St Kitts":"Saint Kitts and Nevis",
+  "Saint Vincent":"Saint Vincent and the Grenadines","Sao Tome":"São Tomé and Príncipe","PNG":"Papua New Guinea","Ceylon":"Sri Lanka",
+  "Siam":"Thailand","State of Palestine":"Palestine","Gaza":"Palestine"
+};
+
+// FarFlung prompts. Answers are ordered from most obvious (Common) to most obscure (Farflung) — tiers are this game's estimate.
+const FF_PROMPTS = [
+  {id:"ger", p:"Countries that border Germany", a:["France","Austria","Poland","Switzerland","Netherlands","Denmark","Belgium","Czechia","Luxembourg"]},
+  {id:"chn", p:"Countries that share a land border with China", a:["Russia","India","Mongolia","North Korea","Vietnam","Pakistan","Nepal","Kazakhstan","Afghanistan","Myanmar","Laos","Bhutan","Kyrgyzstan","Tajikistan"]},
+  {id:"rus", p:"Countries that share a land border with Russia", a:["China","Ukraine","Finland","Kazakhstan","Belarus","Mongolia","Estonia","Latvia","Georgia","Norway","Poland","Lithuania","Azerbaijan","North Korea"], n:"Poland and Lithuania border Russia’s Kaliningrad exclave. The USA and Japan are sea neighbours only."},
+  {id:"bra", p:"Countries that border Brazil", a:["Argentina","Uruguay","Paraguay","Bolivia","Peru","Colombia","Venezuela","Guyana","Suriname","France"], n:"France borders Brazil through French Guiana."},
+  {id:"afl", p:"Landlocked countries in Africa", a:["Ethiopia","Uganda","Zimbabwe","Zambia","Rwanda","Mali","Chad","Niger","Botswana","Malawi","South Sudan","Burkina Faso","Central African Republic","Lesotho","Burundi","Eswatini"]},
+  {id:"med", p:"Countries with a Mediterranean Sea coastline", a:["Italy","Spain","Greece","France","Turkey","Egypt","Croatia","Israel","Morocco","Cyprus","Malta","Lebanon","Tunisia","Libya","Algeria","Syria","Albania","Montenegro","Slovenia","Monaco","Bosnia and Herzegovina","Palestine"], n:"Palestine counts via the Gaza Strip coast. Bosnia and Herzegovina’s coast is the short stretch at Neum."},
+  {id:"eqt", p:"Countries the Equator passes through", a:["Brazil","Ecuador","Kenya","Indonesia","Colombia","Uganda","DR Congo","Somalia","Gabon","Congo","Maldives","Kiribati","São Tomé and Príncipe"], n:"In the Maldives and Kiribati the Equator crosses the countries’ waters; in São Tomé and Príncipe it crosses the islet Ilhéu das Rolas."},
+  {id:"wc",  p:"Countries that have won the FIFA Men’s World Cup", a:["Brazil","Germany","Argentina","Italy","France","Spain","United Kingdom","Uruguay"], n:"Through the 2026 tournament (won by Spain). England’s 1966 win is accepted as “United Kingdom” / “England”; West Germany’s wins count for Germany."},
+  {id:"oly", p:"Countries that have hosted the Summer Olympics", a:["United States","Greece","United Kingdom","France","Australia","China","Japan","Brazil","Germany","Spain","Italy","Mexico","Canada","South Korea","Russia","Sweden","Netherlands","Belgium","Finland"], n:"Through Paris 2024. Russia = Moscow 1980 (then the Soviet Union); Germany includes Munich 1972 (then West Germany)."},
+  {id:"por", p:"Countries where Portuguese is an official language", a:["Brazil","Portugal","Angola","Mozambique","Cabo Verde","Guinea-Bissau","Timor-Leste","São Tomé and Príncipe","Equatorial Guinea"]},
+  {id:"spa", p:"Countries where Spanish is an official or national language", a:["Spain","Mexico","Argentina","Colombia","Peru","Chile","Cuba","Venezuela","Ecuador","Bolivia","Uruguay","Paraguay","Costa Rica","Guatemala","Dominican Republic","Honduras","Panama","Nicaragua","El Salvador","Equatorial Guinea"], n:"The USA has no official language at federal level; Puerto Rico is not a sovereign country."},
+  {id:"dan", p:"Countries the Danube flows through or along", a:["Germany","Austria","Hungary","Romania","Serbia","Bulgaria","Slovakia","Croatia","Ukraine","Moldova"]},
+  {id:"cas", p:"Countries with a Caspian Sea coastline", a:["Russia","Iran","Kazakhstan","Azerbaijan","Turkmenistan"]},
+  {id:"stn", p:"Countries whose English name ends in “-stan”", a:["Pakistan","Afghanistan","Kazakhstan","Uzbekistan","Turkmenistan","Kyrgyzstan","Tajikistan"]},
+  {id:"cam", p:"Countries in Central America", a:["Panama","Costa Rica","Guatemala","Honduras","Nicaragua","El Salvador","Belize"], n:"Using the common seven-country definition (Mexico is usually counted as North America)."},
+  {id:"red", p:"Countries with a Red Sea coastline", a:["Egypt","Saudi Arabia","Sudan","Yemen","Eritrea","Israel","Jordan","Djibouti"], n:"Israel and Jordan reach the Red Sea through the Gulf of Aqaba; Djibouti sits on the Bab-el-Mandeb strait."},
+  {id:"nor", p:"The Nordic countries", a:["Sweden","Norway","Denmark","Finland","Iceland"]},
+  {id:"gui", p:"Countries with “Guinea” in their name", a:["Guinea","Papua New Guinea","Equatorial Guinea","Guinea-Bissau"]},
+  {id:"enc", p:"Countries completely surrounded by one other country", a:["Vatican City","San Marino","Lesotho"]},
+  {id:"ind", p:"Countries that share a land border with India", a:["Pakistan","China","Bangladesh","Nepal","Bhutan","Myanmar"], n:"India also claims a border with Afghanistan through Kashmir territory it does not control — the controller can accept Afghanistan by clicking it after reveal."},
+  {id:"vvv", p:"Countries whose English short name contains the letter V", a:["Venezuela","Vietnam","Bolivia","Slovakia","Slovenia","Latvia","Moldova","Maldives","El Salvador","Bosnia and Herzegovina","Kosovo","Vanuatu","Tuvalu","Cabo Verde","Côte d'Ivoire","Vatican City","Saint Vincent and the Grenadines","Saint Kitts and Nevis"], n:"Spelled as in this game’s country list (e.g. Cabo Verde, Côte d'Ivoire)."}
+];
+
+const TIERS = [
+  {n:"Common",  km:20,  c:"#8d8d8d"},
+  {n:"Uncommon",km:40,  c:"#2a9d8f"},
+  {n:"Rare",    km:60,  c:"#2e86ab"},
+  {n:"Elusive", km:80,  c:"#6a2c91"},
+  {n:"Farflung",km:100, c:"#d7263d"}
+];
+
+// Western philosophy quotes — standard English renderings, with sources.
+const QUOTES = [
+  {q:"The unexamined life is not worth living.", w:"Socrates", s:"Plato, Apology 38a"},
+  {q:"I think, therefore I am.", w:"René Descartes", s:"Discourse on the Method (1637)"},
+  {q:"Man is by nature a political animal.", w:"Aristotle", s:"Politics, Book I"},
+  {q:"God is dead.", w:"Friedrich Nietzsche", s:"The Gay Science, §125 (1882)"},
+  {q:"What does not kill me makes me stronger.", w:"Friedrich Nietzsche", s:"Twilight of the Idols, “Maxims and Arrows” 8 (1889)"},
+  {q:"Man is condemned to be free.", w:"Jean-Paul Sartre", s:"Existentialism Is a Humanism (1946)"},
+  {q:"Hell is other people.", w:"Jean-Paul Sartre", s:"No Exit (1944)"},
+  {q:"Whereof one cannot speak, thereof one must be silent.", w:"Ludwig Wittgenstein", s:"Tractatus Logico-Philosophicus, 7 (1921)"},
+  {q:"The limits of my language mean the limits of my world.", w:"Ludwig Wittgenstein", s:"Tractatus Logico-Philosophicus, 5.6 (1921)"},
+  {q:"…and the life of man, solitary, poor, nasty, brutish, and short.", w:"Thomas Hobbes", s:"Leviathan, ch. 13 (1651)"},
+  {q:"Man is born free, and everywhere he is in chains.", w:"Jean-Jacques Rousseau", s:"The Social Contract, Book I (1762)"},
+  {q:"One is not born, but rather becomes, a woman.", w:"Simone de Beauvoir", s:"The Second Sex (1949)"},
+  {q:"Two things fill the mind with ever new and increasing admiration and awe… the starry heavens above me and the moral law within me.", w:"Immanuel Kant", s:"Critique of Practical Reason (1788)"},
+  {q:"Sapere aude! Have courage to use your own understanding!", w:"Immanuel Kant", s:"“An Answer to the Question: What Is Enlightenment?” (1784)"},
+  {q:"Reason is, and ought only to be the slave of the passions.", w:"David Hume", s:"A Treatise of Human Nature, 2.3.3 (1739)"},
+  {q:"The philosophers have only interpreted the world, in various ways; the point is to change it.", w:"Karl Marx", s:"Theses on Feuerbach, XI (1845)"},
+  {q:"Religion… is the opium of the people.", w:"Karl Marx", s:"A Contribution to the Critique of Hegel’s Philosophy of Right (1844)"},
+  {q:"The owl of Minerva spreads its wings only with the falling of the dusk.", w:"G. W. F. Hegel", s:"Philosophy of Right, Preface (1820)"},
+  {q:"Life can only be understood backwards; but it must be lived forwards.", w:"Søren Kierkegaard", s:"Journals (1843)"},
+  {q:"To be is to be perceived. (Esse est percipi.)", w:"George Berkeley", s:"A Treatise Concerning the Principles of Human Knowledge (1710)"},
+  {q:"Those who cannot remember the past are condemned to repeat it.", w:"George Santayana", s:"The Life of Reason, vol. 1 (1905)"},
+  {q:"It is the greatest happiness of the greatest number that is the measure of right and wrong.", w:"Jeremy Bentham", s:"A Fragment on Government, Preface (1776)"},
+  {q:"It is better to be a human being dissatisfied than a pig satisfied; better to be Socrates dissatisfied than a fool satisfied.", w:"John Stuart Mill", s:"Utilitarianism, ch. 2 (1863)"},
+  {q:"Man is the measure of all things.", w:"Protagoras", s:"quoted in Plato, Theaetetus"},
+  {q:"You cannot step twice into the same river.", w:"Heraclitus", s:"as quoted in Plato, Cratylus"},
+  {q:"Pleasure is the beginning and the end of the blessed life.", w:"Epicurus", s:"Letter to Menoeceus"},
+  {q:"The heart has its reasons which reason knows nothing of.", w:"Blaise Pascal", s:"Pensées (1670)"},
+  {q:"If God did not exist, it would be necessary to invent him.", w:"Voltaire", s:"Épître à l’auteur du livre des Trois imposteurs (1770)"},
+  {q:"Knowledge itself is power. (Ipsa scientia potestas est.)", w:"Francis Bacon", s:"Meditationes Sacrae (1597)"},
+  {q:"Every man takes the limits of his own field of vision for the limits of the world.", w:"Arthur Schopenhauer", s:"Parerga and Paralipomena (1851)"},
+  {q:"…the fearsome, word-and-thought-defying banality of evil.", w:"Hannah Arendt", s:"Eichmann in Jerusalem (1963)"},
+  {q:"Men are disturbed not by things, but by the opinions about things.", w:"Epictetus", s:"Enchiridion, 5"},
+  {q:"We suffer more often in imagination than in reality.", w:"Seneca", s:"Letters to Lucilius, 13"},
+  {q:"One must imagine Sisyphus happy.", w:"Albert Camus", s:"The Myth of Sisyphus (1942)"},
+  {q:"All things excellent are as difficult as they are rare.", w:"Baruch Spinoza", s:"Ethics, Part V (1677)"},
+  {q:"No man’s knowledge here can go beyond his experience.", w:"John Locke", s:"An Essay Concerning Human Understanding, II.i.19 (1689)"},
+  {q:"It is much safer to be feared than loved.", w:"Niccolò Machiavelli", s:"The Prince, ch. 17 (1532)"},
+  {q:"Language is the house of Being.", w:"Martin Heidegger", s:"Letter on Humanism (1947)"},
+  {q:"The good life is one inspired by love and guided by knowledge.", w:"Bertrand Russell", s:"What I Believe (1925)"},
+  {q:"The beginning is the most important part of the work.", w:"Plato", s:"The Republic, Book II"},
+  {q:"Grant me chastity and continence, but not yet.", w:"Augustine of Hippo", s:"Confessions, Book VIII"},
+  {q:"A foolish consistency is the hobgoblin of little minds.", w:"Ralph Waldo Emerson", s:"“Self-Reliance” (1841)"}
+];
+
+/* =====================================================================
+   UTILITIES
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const shuffle = (arr, rnd = Math.random) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k, d, ses){ try { const v = (ses ? sessionStorage : localStorage).getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v, ses){ try { (ses ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+function toast(msg, ms = 3200){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function fmtSec(ms){ const s = Math.ceil(ms / 1000); return s + "s"; }
+
+function norm(s){
+  return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/\bst\.?\s/g, "saint ").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
+}
+const COUNTRY_INDEX = new Map();
+COUNTRIES.forEach(c => COUNTRY_INDEX.set(norm(c), c));
+Object.entries(ALIASES).forEach(([a, c]) => { if (!COUNTRY_INDEX.has(norm(a))) COUNTRY_INDEX.set(norm(a), c); });
+const SEARCH_KEYS = [...COUNTRY_INDEX.entries()]; // [normKey, canonical]
+function resolveCountry(input){ return COUNTRY_INDEX.get(norm(input)) || null; }
+function suggestCountries(input, max = 6){
+  const q = norm(input); if (!q) return [];
+  const starts = [], contains = [];
+  for (const [k, c] of SEARCH_KEYS) {
+    if (k.startsWith(q) || k.split(" ").some(w => w.startsWith(q))) { if (!starts.includes(c)) starts.push(c); }
+    else if (k.includes(q)) { if (!contains.includes(c)) contains.push(c); }
+  }
+  const out = starts.concat(contains.filter(c => !starts.includes(c)));
+  return out.slice(0, max);
+}
+function tierIndex(prompt, country){
+  const i = prompt.a.indexOf(country); if (i < 0) return -1;
+  const n = prompt.a.length; return n === 1 ? 4 : Math.round(i * 4 / (n - 1));
+}
+const tierChip = ti => ti < 0 ? '<span class="tier" style="background:#000">Invalid</span>' : `<span class="tier" style="background:${TIERS[ti].c}">${TIERS[ti].n}</span>`;
+
+// Seeded PRNG (identical problem sequence on every screen)
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const MATH_RANGES = {
+  easy:   {add:[1,20],    mul:[[2,10],[2,10]],  div:[[2,10],[2,10]]},
+  medium: {add:[10,99],   mul:[[3,12],[12,25]], div:[[3,12],[5,20]]},
+  hard:   {add:[100,999], mul:[[11,30],[11,30]],div:[[11,25],[11,30]]}
+};
+const OP_LABEL = {"+":"Addition","-":"Subtraction","×":"Multiplication","÷":"Division","mix":"Mixed"};
+function mathProblems(op, diff, seed, n = 300){
+  const r = mulberry32(seed), R = MATH_RANGES[diff] || MATH_RANGES.easy;
+  const ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const out = []; let prev = "";
+  while (out.length < n) {
+    const o = op === "mix" ? ["+","-","×","÷"][ri(0, 3)] : op;
+    let a, b, ans;
+    if (o === "+") { a = ri(...R.add); b = ri(...R.add); ans = a + b; }
+    else if (o === "-") { a = ri(...R.add); b = ri(...R.add); if (a < b) [a, b] = [b, a]; ans = a - b; }
+    else if (o === "×") { a = ri(...R.mul[0]); b = ri(...R.mul[1]); if (r() < .5) [a, b] = [b, a]; ans = a * b; }
+    else { const d = ri(...R.div[0]), q = ri(...R.div[1]); a = d * q; b = d; ans = q; }
+    const text = `${a} ${o === "-" ? "−" : o} ${b}`;
+    if (text === prev) continue;
+    prev = text; out.push({text, ans});
+  }
+  return out;
+}
+
+/* =====================================================================
+   NETWORK — shared room (everyone who has the page open) + same-browser tabs fallback
+   ===================================================================== */
+const Net = {
+  cid: store.get("sym.cid", null, true) || (() => { const c = uid() + uid(); store.set("sym.cid", c, true); return c; })(),
+  room: null, bc: null, connected: false, roomTried: false,
+  evt: {}, roomSubs: new Set(), peers: new Map(), peerCid: new Map(), me: {},
+  peerListeners: [], joinListeners: [],
+  init(){
+    try { this.bc = new BroadcastChannel("symposium-v1"); this.bc.onmessage = e => this._bc(e.data); } catch (e) {}
+    setInterval(() => this._beat(), 2000);
+    setInterval(() => this._expire(), 2500);
+    window.addEventListener("pagehide", () => { try { this.bc && this.bc.postMessage({k:"bye", cid:this.cid}); } catch (e) {} });
+    if (window.claude && typeof window.claude.use === "function") {
+      window.claude.use("room").then(r => { this.roomTried = true; if (r) { this.room = r; this._wire(); } updateConn(); })
+        .catch(() => { this.roomTried = true; updateConn(); });
+    } else { this.roomTried = true; }
+    updateConn();
+  },
+  _wire(){
+    const r = this.room;
+    r.onConnection(c => { this.connected = c; updateConn(); }, () => { this.connected = false; updateConn(); });
+    r.onPeers(ch => {
+      let joinedOther = false;
+      for (const p of ch.joined.concat(ch.updated)) {
+        if (p.sameTab) continue;
+        const pr = p.presence || {};
+        if (ch.joined.includes(p)) joinedOther = true;
+        if (typeof pr.cid !== "string") continue;
+        this.peerCid.set(p.peer, pr.cid);
+        this.peers.set(pr.cid, {p: pr, seen: Date.now(), src: "room", peer: p.peer});
+      }
+      for (const p of ch.left) {
+        const cid = this.peerCid.get(p.peer);
+        if (cid) { const e = this.peers.get(cid); if (e && e.src === "room") this.peers.delete(cid); this.peerCid.delete(p.peer); }
+      }
+      if (joinedOther) this.joinListeners.forEach(f => f());
+      this._changed();
+    }, () => {});
+    Object.keys(this.evt).forEach(t => this._roomOn(t));
+    if (Object.keys(this.me).length) r.presence(this.me).catch(() => {});
+  },
+  _roomOn(t){
+    if (!this.room || this.roomSubs.has(t)) return;
+    this.roomSubs.add(t);
+    this.room.on(t, m => { if (m.sameTab) return; this._dispatch(t, m.data); }, () => {});
+  },
+  on(topic, fn){ (this.evt[topic] = this.evt[topic] || []).push(fn); this._roomOn(topic); },
+  _dispatch(t, d){ (this.evt[t] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); },
+  emit(topic, data){
+    try { this.bc && this.bc.postMessage({k:"e", t:topic, d:data}); } catch (e) {}
+    if (this.room) this.room.emit(topic, data).catch(err => {
+      if (err && err.code === "not_permitted" && !this._warned) { this._warned = true; toast("Your screen can’t broadcast here — only people with Editor access to this artifact can be the controller.", 7000); }
+    });
+  },
+  presence(patch){
+    for (const [k, v] of Object.entries(patch)) { if (v === null) delete this.me[k]; else this.me[k] = v; }
+    this._beat();
+    if (this.room) this.room.presence(patch).catch(() => {});
+    this._changed();
+  },
+  _beat(){ if (this.bc && this.me.cid) { try { this.bc.postMessage({k:"p", p:this.me}); } catch (e) {} } },
+  _bc(m){
+    if (!m || typeof m !== "object") return;
+    if (m.k === "e") this._dispatch(m.t, m.d);
+    else if (m.k === "p" && m.p && typeof m.p.cid === "string" && m.p.cid !== this.cid) {
+      const ex = this.peers.get(m.p.cid);
+      if (ex && ex.src === "room") { ex.seen = Date.now(); return; }
+      const changed = !ex || JSON.stringify(ex.p) !== JSON.stringify(m.p);
+      this.peers.set(m.p.cid, {p: m.p, seen: Date.now(), src: "bc"});
+      if (!ex) this.joinListeners.forEach(f => f());
+      if (changed) this._changed();
+    } else if (m.k === "bye" && m.cid) {
+      const ex = this.peers.get(m.cid); if (ex && ex.src === "bc") { this.peers.delete(m.cid); this._changed(); }
+    }
+  },
+  _expire(){
+    const now = Date.now(); let ch = false;
+    for (const [cid, e] of this.peers) if (e.src === "bc" && now - e.seen > 7000) { this.peers.delete(cid); ch = true; }
+    if (ch) this._changed();
+  },
+  _changed(){ this.peerListeners.forEach(f => f()); },
+  players(){ return [...this.peers.entries()].filter(([, e]) => e.p.role === "player").map(([cid, e]) => ({cid, name: String(e.p.name || "Player").slice(0, 24), ans: e.p.ans || null})); }
+};
+function updateConn(){
+  const el = $("#conn"); if (!el) return;
+  let cls = "", txt = "";
+  if (Net.room && Net.connected) { cls = "on"; txt = "live room"; }
+  else if (Net.room) { cls = ""; txt = "reconnecting…"; }
+  else if (Net.roomTried) { cls = "local"; txt = "this browser only"; }
+  else { txt = "connecting…"; }
+  el.innerHTML = `<span class="dot ${cls}"></span><span>${txt}</span>`;
+  el.title = cls === "local" ? "No shared room here — screens sync only between tabs of this browser. Open the published artifact link to play across devices." : "";
+}
+
+/* =====================================================================
+   DRINK OVERLAY (shared by host + players)
+   ===================================================================== */
+(function buildTapes(){
+  const unit = Array(8).fill('<span>⚠ DRINK ⚠</span>').join("");
+  $("#tapeTop").innerHTML = unit + unit; $("#tapeBot").innerHTML = unit + unit;
+})();
+let frozen = false;
+function showDrink(msg, isHost){
+  frozen = true;
+  $("#drinkMsg").textContent = msg || "";
+  $("#releaseBtn").hidden = !isHost;
+  $("#drink").hidden = false;
+  document.body.classList.add("frozen");
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {}
+}
+function hideDrink(){
+  frozen = false; $("#drink").hidden = true; document.body.classList.remove("frozen");
+}
+document.addEventListener("keydown", e => { if (frozen && !(e.target && e.target.id === "releaseBtn")) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+/* =====================================================================
+   LANDING
+   ===================================================================== */
+function renderLanding(){
+  $("#roleChip").classList.add("hidden");
+  const name = store.get("sym.name", "");
+  $("#app").innerHTML = `
+  <div class="landing">
+    <h1>Symposium</h1>
+    <div class="muted"><i>Three games, one controller, and a glass within reach.</i></div>
+    <div class="games-strip">
+      <span class="bg-ff">FarFlung</span><span class="bg-math">Math Sprint</span><span class="bg-philo">Philosopher Match</span>
+    </div>
+    <div class="rule"></div>
+    <div class="roles">
+      <div class="role">
+        <h2>Join as a player</h2>
+        <p class="muted">Answer on your own screen. When the controller calls it, your screen freezes and tells you to drink.</p>
+        <label>Your name<input id="nameIn" type="text" maxlength="24" placeholder="e.g. Diogenes" value="${esc(name)}"></label>
+        <div class="actions"><button class="primary" id="joinBtn">Join the game</button></div>
+      </div>
+      <div class="role">
+        <h2>Be the controller</h2>
+        <p class="muted">Pick the game and the questions, reveal answers, keep score, and hit <b>DRINK</b> to freeze every screen.</p>
+        <p class="note">One controller per party. On a shared artifact, the controller needs Editor access.</p>
+        <div class="actions"><button id="hostBtn">Open the controller</button></div>
+      </div>
+    </div>
+  </div>`;
+  const join = () => {
+    const n = $("#nameIn").value.trim().slice(0, 24);
+    if (!n) { $("#nameIn").focus(); toast("Type a name first."); return; }
+    store.set("sym.name", n); store.set("sym.role", "player", true); startPlayer(n);
+  };
+  $("#joinBtn").onclick = join;
+  $("#nameIn").onkeydown = e => { if (e.key === "Enter") join(); };
+  $("#hostBtn").onclick = () => { store.set("sym.role", "host", true); startHost(); };
+}
+
+/* =====================================================================
+   HOST / CONTROLLER
+   ===================================================================== */
+const H = {
+  epoch: uid(), t0: Date.now(), seq: 0,
+  tab: "ff", phase: "lobby", round: null, secret: null, rid: null,
+  timer: {dur: 0, start: 0, paused: 0, pauseStart: 0},
+  drink: {on: false, msg: "", id: 0}, drinkTimer: null, autoRevealTimer: null,
+  scores: {}, history: {}, overrides: {}, reveal: null, used: [],
+  cfg: {
+    ff: {pid: FF_PROMPTS[0].id, dur: 30, showKey: false},
+    math: {op: "+", diff: "easy", dur: 60},
+    philo: {count: 5, dur: 60, set: null},
+    autoReveal: true
+  }
+};
+function hostSave(){ store.set("sym.host", {scores: H.scores, history: H.history, used: H.used, cfg: H.cfg}); }
+function hostLoad(){
+  const s = store.get("sym.host", null);
+  if (s) { H.scores = s.scores || {}; H.history = s.history || {}; H.used = s.used || []; if (s.cfg) Object.assign(H.cfg, s.cfg); }
+  if (!H.cfg.philo.set) H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
+}
+function remaining(){
+  if (!H.timer.dur || H.phase !== "question") return null;
+  const now = Date.now();
+  const paused = H.timer.paused + (H.timer.pauseStart ? now - H.timer.pauseStart : 0);
+  return Math.max(0, H.timer.dur * 1000 - (now - H.timer.start - paused));
+}
+function scoreRows(){ return Object.entries(H.scores).map(([cid, s]) => [cid, s.name, s.pts]).sort((a, b) => b[2] - a[2]); }
+function stateMsg(){ return {epoch: H.epoch, t0: H.t0, seq: H.seq, phase: H.phase, round: H.round, rem: remaining(), paused: H.drink.on, drink: {on: H.drink.on, msg: H.drink.msg, id: H.drink.id}}; }
+function boardMsg(){
+  let b = {epoch: H.epoch, t0: H.t0, seq: H.seq, scores: scoreRows().slice(0, 40), reveal: H.reveal};
+  if (JSON.stringify(b).length > 3900 && b.reveal && b.reveal.key) b = Object.assign({}, b, {reveal: Object.assign({}, b.reveal, {key: b.reveal.key.map(k => [k[0], ""])})});
+  if (JSON.stringify(b).length > 3900) b.scores = b.scores.slice(0, 15);
+  return b;
+}
+function sendState(){ const m = stateMsg(); Net.emit("state", m); if (H.playing) onState(m); }
+function sendBoard(){ const m = boardMsg(); Net.emit("board", m); if (H.playing) onBoard(m); }
+function pushState(){ H.seq++; sendState(); sendBoard(); hostSave(); }
+// everyone taking part: remote players + the controller when signed in to play
+function allPlayers(){
+  const ps = Net.players();
+  if (H.playing) ps.unshift({cid: Net.cid, name: H.playing, ans: Net.me.ans || null});
+  return ps;
+}
+
+function newPhiloSet(count){
+  const picked = [], seen = new Set();
+  for (const i of shuffle(QUOTES.map((_, i) => i))) { if (seen.has(QUOTES[i].w)) continue; seen.add(QUOTES[i].w); picked.push(i); if (picked.length >= count) break; }
+  return picked;
+}
+
+function startHost(){
+  hostLoad();
+  H.playing = store.get("sym.hostplay", null, true);
+  Net.presence(H.playing ? {cid: Net.cid, role: "player", host: true, name: H.playing} : {cid: Net.cid, role: "host"});
+  if (H.playing) P.name = H.playing;
+  Net.peerListeners.push(() => { renderHostPlayers(); renderLive(); });
+  Net.joinListeners.push(() => { sendState(); sendBoard(); });
+  $("#releaseBtn").onclick = hostRelease;
+  $("#sbOpen").onclick = () => document.body.classList.remove("sb-collapsed");
+  $("#sbDrink").onclick = () => hostDrink(($("#drinkMsgIn") || {value: ""}).value.trim(), +(($("#drinkAuto") || {value: 10}).value));
+  mountHost();
+  pushState();
+  setInterval(() => { if (H.playing) playerTick(); }, 200);
+  // heartbeat: re-send absolute state (late joiners, dropped messages, timer)
+  let tick = 0;
+  setInterval(() => {
+    tick++;
+    const timed = H.phase === "question" && H.timer.dur;
+    if (timed || tick % 3 === 0) sendState();
+    if (tick % 3 === 0) sendBoard();
+    if (timed) {
+      const r = remaining(); const el = $("#hostTimer");
+      if (el) el.textContent = H.drink.on ? `${fmtSec(r)} (paused)` : (r > 0 ? fmtSec(r) + " left" : "Time’s up");
+      if (r === 0 && H.cfg.autoReveal && !H.autoRevealTimer) H.autoRevealTimer = setTimeout(() => { H.autoRevealTimer = null; if (H.phase === "question") hostReveal(); }, 1500);
+    }
+  }, 1000);
+}
+
+function hostPanelHTML(){
+  const signIn = H.playing
+    ? `<div class="card signin-card"><h3>You’re playing</h3><p style="margin:0">Signed in as <b>${esc(H.playing)}</b>. Answer keys are hidden from you until each reveal.</p>
+        <div class="actions"><button class="small" id="signOut">Stop playing (controller only)</button></div></div>`
+    : `<div class="card signin-card"><h3>Play too</h3><p class="muted" style="margin:0 0 8px">Sign in with a name to play alongside everyone. The controls move to a bar on the side.</p>
+        <div class="row"><label style="flex:2">Your name<input id="hostNameIn" type="text" maxlength="24" placeholder="e.g. Hypatia" value="${esc(store.get("sym.name", ""))}"></label>
+        <button class="primary" id="signIn">Sign in &amp; play</button></div></div>`;
+  return `
+  <div class="host">
+    <section>
+      ${H.playing ? "" : signIn}
+      <div class="tabs">
+        <button class="tab ff" data-tab="ff"><div class="t">FarFlung</div><div class="s">Rarest country wins</div></button>
+        <button class="tab math" data-tab="math"><div class="t">Math Sprint</div><div class="s">Speed arithmetic race</div></button>
+        <button class="tab philo" data-tab="philo"><div class="t">Philosopher Match</div><div class="s">Who said it?</div></button>
+      </div>
+      <div class="card" id="stage"></div>
+    </section>
+    <aside>
+      <div class="card drink-card">
+        <h3>Drink call</h3>
+        <label>Message under DRINK (optional)<input id="drinkMsgIn" type="text" maxlength="80" placeholder="e.g. Everyone who said France"></label>
+        <div class="quick">
+          <button class="small" data-q="Everyone!">Everyone</button>
+          <button class="small" data-q="Wrong answers">Wrong answers</button>
+          <button class="small" data-q="Last place">Last place</button>
+          <button class="small" data-q="Winner hands out 3 sips">Winner picks</button>
+          <button class="small" data-q="">Clear</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label>Unfreeze
+            <select id="drinkAuto">
+              <option value="0">Manually</option><option value="5">After 5s</option><option value="10" selected>After 10s</option>
+              <option value="15">After 15s</option><option value="30">After 30s</option>
+            </select>
+          </label>
+        </div>
+        <button class="drink-btn" id="drinkBtn">DRINK</button>
+        <div class="note">Freezes every screen (and pauses any round timer) until it’s released.</div>
+      </div>
+      <div class="card">
+        <h3>Players <span class="muted" id="pcount"></span></h3>
+        <ul class="list score-list" id="hostPlayers"></ul>
+        <div class="actions"><button class="small" id="newGame">New game (reset scores)</button></div>
+      </div>
+      ${H.playing ? signIn : ""}
+    </aside>
+  </div>`;
+}
+
+function mountHost(){
+  $("#roleChip").textContent = H.playing ? `Controller · ${H.playing}` : "Controller";
+  $("#roleChip").classList.remove("hidden");
+  let sb = $("#sidebar");
+  if (H.playing) {
+    document.body.classList.add("ctl-play");
+    $("#app").innerHTML = `<div id="playArea"></div>`;
+    if (!sb) { sb = document.createElement("aside"); sb.id = "sidebar"; document.body.appendChild(sb); }
+    sb.innerHTML = `<div class="sb-head"><span class="sb-title">Controller</span><button class="small" id="sbHide">Hide ▸</button></div>` + hostPanelHTML();
+    $("#sbHide").onclick = () => document.body.classList.add("sb-collapsed");
+  } else {
+    document.body.classList.remove("ctl-play", "sb-collapsed");
+    if (sb) sb.remove();
+    $("#app").innerHTML = hostPanelHTML();
+  }
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { if (H.phase !== "lobby") { toast("Finish or cancel the current round first."); return; } H.tab = b.dataset.tab; renderStage(); });
+  document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { $("#drinkMsgIn").value = b.dataset.q; });
+  $("#drinkBtn").onclick = () => hostDrink($("#drinkMsgIn").value.trim(), +$("#drinkAuto").value);
+  $("#newGame").onclick = hostNewGame;
+  const si = $("#signIn");
+  if (si) {
+    const go = () => { const n = $("#hostNameIn").value.trim().slice(0, 24); if (!n) { $("#hostNameIn").focus(); toast("Type a name first."); return; } hostSignIn(n); };
+    si.onclick = go; $("#hostNameIn").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+  const so = $("#signOut"); if (so) so.onclick = hostSignOut;
+  renderStage(); renderHostPlayers();
+  if (H.playing) { P.renderedKey = ""; renderPlayer(true); }
+}
+
+function hostSignIn(name){
+  H.playing = name; P.name = name;
+  store.set("sym.hostplay", name, true); store.set("sym.name", name);
+  if (!H.scores[Net.cid]) H.scores[Net.cid] = {name, pts: 0}; else H.scores[Net.cid].name = name;
+  Net.presence({role: "player", host: true, name});
+  mountHost();
+  pushState();
+}
+function hostSignOut(){
+  H.playing = null; store.set("sym.hostplay", null, true);
+  Net.presence({role: "host", host: null, name: null, ans: null});
+  mountHost();
+  pushState();
+}
+function hostNewGame(){
+  if (!confirm("Start a new game? All scores go back to zero and any round in progress ends.")) return;
+  clearTimeout(H.autoRevealTimer); H.autoRevealTimer = null;
+  H.scores = {}; H.history = {}; H.overrides = {}; H.used = [];
+  H.phase = "lobby"; H.round = null; H.reveal = null;
+  H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
+  pushState(); renderStage(); renderHostPlayers();
+  toast("New game — scores reset.");
+}
+// Play again: deal a fresh question of the same game and start it immediately
+function hostPlayAgain(){
+  const g = H.round ? H.round.g : H.tab;
+  H.tab = g;
+  if (g === "ff") {
+    const cur = H.secret && H.secret.pid;
+    let pool = FF_PROMPTS.filter(p => !H.used.includes(p.id) && p.id !== cur);
+    if (!pool.length) { H.used = cur ? [cur] : []; pool = FF_PROMPTS.filter(p => p.id !== cur); }
+    H.cfg.ff.pid = pool[Math.floor(Math.random() * pool.length)].id;
+  } else if (g === "philo") {
+    H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
+  }
+  hostStartRound();
+}
+
+function hostDrink(msg, autoSec){
+  H.drink = {on: true, msg, id: H.drink.id + 1};
+  if (H.phase === "question" && H.timer.dur && !H.timer.pauseStart) H.timer.pauseStart = Date.now();
+  clearTimeout(H.drinkTimer);
+  if (autoSec > 0) H.drinkTimer = setTimeout(hostRelease, autoSec * 1000);
+  pushState(); showDrink(msg, true);
+}
+function hostRelease(){
+  clearTimeout(H.drinkTimer); H.drinkTimer = null;
+  if (!H.drink.on) { hideDrink(); return; }
+  H.drink = {on: false, msg: "", id: H.drink.id};
+  if (H.timer.pauseStart) { H.timer.paused += Date.now() - H.timer.pauseStart; H.timer.pauseStart = 0; }
+  pushState(); hideDrink();
+}
+
+function renderHostPlayers(){
+  const el = $("#hostPlayers"); if (!el) return;
+  const online = new Map(allPlayers().map(p => [p.cid, p]));
+  // make sure every online player has a score row
+  for (const p of online.values()) { if (!H.scores[p.cid]) H.scores[p.cid] = {name: p.name, pts: 0}; else H.scores[p.cid].name = p.name; }
+  const rows = scoreRows();
+  $("#pcount").textContent = `(${online.size} online)`;
+  el.innerHTML = rows.length ? rows.map(([cid, name, pts], i) => `<li><span class="n"><span class="rank">${i + 1}.</span>${esc(name)}${online.has(cid) ? "" : ' <span class="muted">(away)</span>'}</span><span>${pts}</span></li>`).join("")
+    : '<li class="muted">No players yet — have everyone open this page and join.</li>';
+}
+
+function selectOpts(list, val){ return list.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(t)}</option>`).join(""); }
+const TIMER_OPTS = [[0, "No timer"], [15, "15 seconds"], [20, "20 seconds"], [30, "30 seconds"], [45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"]];
+
+function renderStage(){
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === (H.round ? H.round.g : H.tab)));
+  const st = $("#stage");
+  if (H.phase === "question") return renderLiveStage();
+  if (H.phase === "reveal") return renderRevealStage();
+  // ---- setup ----
+  const auto = `<label style="text-transform:none;letter-spacing:0;color:var(--ink);margin-top:12px"><input type="checkbox" id="autoRev" ${H.cfg.autoReveal ? "checked" : ""}> Reveal automatically when the timer runs out</label>`;
+  if (H.tab === "ff") {
+    const c = H.cfg.ff, pr = FF_PROMPTS.find(p => p.id === c.pid) || FF_PROMPTS[0];
+    st.innerHTML = `
+      <div class="stage-head"><span class="badge bg-ff">FarFlung</span><span class="muted">Pin a country that fits — the rarer the pick, the further you go.</span></div>
+      <div class="row">
+        <label style="flex:3">Prompt<select id="ffPrompt">${selectOpts(FF_PROMPTS.map(p => [p.id, (H.used.includes(p.id) ? "✓ " : "") + p.p]), c.pid)}</select></label>
+        <label>Timer<select id="ffDur">${selectOpts(TIMER_OPTS, c.dur)}</select></label>
+      </div>
+      <div class="actions"><button class="small" id="ffRandom">Random unused prompt</button>
+        ${H.playing ? '<span class="muted" style="align-self:center">Answer key hidden — you’re playing</span>' : `<button class="small" id="ffKey">${c.showKey ? "Hide" : "Show"} answer key (${pr.a.length})</button>`}</div>
+      ${c.showKey && !H.playing ? `<ul class="answer-key">${pr.a.map(x => `<li><span>${esc(x)}</span>${tierChip(tierIndex(pr, x))}</li>`).join("")}</ul>${pr.n ? `<div class="note">${esc(pr.n)}</div>` : ""}` : ""}
+      <p class="note">Scoring: Common 20 km · Uncommon 40 · Rare 60 · Elusive 80 · Farflung 100. If several players pin the same country, they split its distance. Invalid pins score 0.</p>
+      ${auto}
+      <div class="actions"><button class="primary" id="go">Send to every screen →</button></div>`;
+    $("#ffPrompt").onchange = e => { c.pid = e.target.value; renderStage(); };
+    $("#ffDur").onchange = e => { c.dur = +e.target.value; };
+    $("#ffRandom").onclick = () => { const pool = FF_PROMPTS.filter(p => !H.used.includes(p.id) && p.id !== c.pid); const src = pool.length ? pool : FF_PROMPTS; c.pid = src[Math.floor(Math.random() * src.length)].id; renderStage(); };
+    if ($("#ffKey")) $("#ffKey").onclick = () => { c.showKey = !c.showKey; renderStage(); };
+  } else if (H.tab === "math") {
+    const c = H.cfg.math, preview = mathProblems(c.op, c.diff, 12345, 4);
+    st.innerHTML = `
+      <div class="stage-head"><span class="badge bg-math">Math Sprint</span><span class="muted">Everyone gets the same problems. Most correct when time runs out wins.</span></div>
+      <div class="row">
+        <label>Operation<select id="mOp">${selectOpts([["+", "+ Addition"], ["-", "− Subtraction"], ["×", "× Multiplication"], ["÷", "÷ Division"], ["mix", "Mixed (all four)"]], c.op)}</select></label>
+        <label>Difficulty<select id="mDiff">${selectOpts([["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], c.diff)}</select></label>
+        <label>Sprint length<select id="mDur">${selectOpts([[30, "30 seconds"], [45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"], [120, "2 minutes"]], c.dur)}</select></label>
+      </div>
+      <p class="note">Sample problems: ${preview.map(p => esc(p.text)).join(" · ")}. Division always comes out whole; subtraction never goes negative. 10 points per correct answer.</p>
+      <div class="actions"><button class="primary" id="go">Start the sprint on every screen →</button></div>`;
+    $("#mOp").onchange = e => { c.op = e.target.value; renderStage(); };
+    $("#mDiff").onchange = e => { c.diff = e.target.value; renderStage(); };
+    $("#mDur").onchange = e => { c.dur = +e.target.value; };
+  } else {
+    const c = H.cfg.philo;
+    if (!c.set || c.set.length !== c.count) c.set = newPhiloSet(c.count);
+    st.innerHTML = `
+      <div class="stage-head"><span class="badge bg-philo">Philosopher Match</span><span class="muted">Match each quote to the Western philosopher who said it.</span></div>
+      <div class="row">
+        <label>Quotes per round<select id="pCount">${selectOpts([[3, "3"], [4, "4"], [5, "5"], [6, "6"]], c.count)}</select></label>
+        <label>Timer<select id="pDur">${selectOpts(TIMER_OPTS, c.dur)}</select></label>
+      </div>
+      <div class="actions"><button class="small" id="pShuffle">Deal a new set</button></div>
+      ${H.playing ? `<p class="muted">${c.set.length} quotes dealt — hidden from you because you’re playing.</p>` : `<ol>${c.set.map(i => `<li style="margin:8px 0"><i>“${esc(QUOTES[i].q)}”</i><br><span class="muted">— ${esc(QUOTES[i].w)}, ${esc(QUOTES[i].s)}</span></li>`).join("")}</ol>`}
+      <p class="note">Players see the quotes plus a shuffled list of these philosophers. 20 points per correct match.</p>
+      ${auto}
+      <div class="actions"><button class="primary" id="go">Send to every screen →</button></div>`;
+    $("#pCount").onchange = e => { c.count = +e.target.value; c.set = newPhiloSet(c.count); renderStage(); };
+    $("#pDur").onchange = e => { c.dur = +e.target.value; };
+    $("#pShuffle").onclick = () => { c.set = newPhiloSet(c.count); renderStage(); };
+  }
+  const ar = $("#autoRev"); if (ar) ar.onchange = e => { H.cfg.autoReveal = e.target.checked; };
+  $("#go").onclick = hostStartRound;
+}
+
+function hostStartRound(){
+  const rid = uid().slice(0, 6);
+  let dur = 0;
+  if (H.tab === "ff") {
+    const pr = FF_PROMPTS.find(p => p.id === H.cfg.ff.pid);
+    H.round = {g: "ff", rid, prompt: pr.p}; H.secret = {pid: pr.id}; dur = H.cfg.ff.dur;
+    if (!H.used.includes(pr.id)) H.used.push(pr.id);
+  } else if (H.tab === "math") {
+    const c = H.cfg.math, seed = Math.floor(Math.random() * 2147483647);
+    H.round = {g: "math", rid, op: c.op, diff: c.diff, seed}; H.secret = {}; dur = c.dur;
+  } else {
+    const c = H.cfg.philo, set = c.set;
+    H.round = {g: "philo", rid, quotes: set.map(i => QUOTES[i].q), names: shuffle(set.map(i => QUOTES[i].w))};
+    H.secret = {set}; dur = c.dur;
+  }
+  H.round.dur = dur;
+  H.rid = rid; H.phase = "question"; H.reveal = null;
+  H.timer = {dur, start: Date.now(), paused: 0, pauseStart: H.drink.on ? Date.now() : 0};
+  clearTimeout(H.autoRevealTimer); H.autoRevealTimer = null;
+  pushState(); renderStage();
+}
+
+function renderLiveStage(){
+  const r = H.round, st = $("#stage");
+  const badge = {ff: '<span class="badge bg-ff">FarFlung</span>', math: '<span class="badge bg-math">Math Sprint</span>', philo: '<span class="badge bg-philo">Philosopher Match</span>'}[r.g];
+  let body = "";
+  if (r.g === "ff") {
+    const pr = FF_PROMPTS.find(p => p.id === H.secret.pid);
+    body = `<div class="big-q">${esc(r.prompt)}</div>
+      ${H.playing ? "" : `<details><summary class="muted">Answer key (${pr.a.length})</summary><ul class="answer-key">${pr.a.map(x => `<li><span>${esc(x)}</span>${tierChip(tierIndex(pr, x))}</li>`).join("")}</ul>${pr.n ? `<div class="note">${esc(pr.n)}</div>` : ""}</details>`}`;
+  } else if (r.g === "math") {
+    body = `<div class="big-q">${esc(OP_LABEL[r.op])} · ${esc(r.diff)}</div>`;
+  } else {
+    body = H.playing ? `<p class="muted">${H.secret.set.length} quotes in play — answers hidden while you play.</p>` : `<ol>${H.secret.set.map(i => `<li style="margin:6px 0"><i>“${esc(QUOTES[i].q)}”</i> <span class="muted">— ${esc(QUOTES[i].w)}</span></li>`).join("")}</ol>`;
+  }
+  st.innerHTML = `
+    <div class="stage-head">${badge}<span class="chip" id="hostTimer">${r.dur ? fmtSec(remaining()) + " left" : "No timer"}</span></div>
+    ${body}
+    <h3 style="margin-top:16px">Live</h3>
+    <div id="live"></div>
+    <div class="actions">
+      <button class="primary" id="revealBtn">Reveal results</button>
+      <button id="cancelBtn">Cancel round</button>
+    </div>`;
+  $("#revealBtn").onclick = hostReveal;
+  $("#cancelBtn").onclick = () => { if (!confirm("Cancel this round? No points will be awarded.")) return; H.phase = "lobby"; H.round = null; H.reveal = null; pushState(); renderStage(); };
+  renderLive();
+}
+
+function renderLive(){
+  const el = $("#live"); if (!el || H.phase !== "question") return;
+  const r = H.round, ps = allPlayers();
+  if (!ps.length) { el.innerHTML = '<p class="muted">Nobody has joined yet.</p>'; return; }
+  const cur = p => p.ans && p.ans.rid === r.rid ? p.ans : null;
+  if (r.g === "ff") {
+    const done = ps.filter(cur).length;
+    el.innerHTML = `<p>${done} of ${ps.length} pinned</p><ul class="list">${ps.map(p => `<li><span>${esc(p.name)}</span><span>${cur(p) ? "📍 pinned" : '<span class="muted">thinking…</span>'}</span></li>`).join("")}</ul>`;
+  } else if (r.g === "math") {
+    const rows = ps.map(p => ({p, a: cur(p) || {ok: 0, bad: 0}})).sort((x, y) => (y.a.ok | 0) - (x.a.ok | 0));
+    el.innerHTML = `<ul class="list">${rows.map(({p, a}) => `<li><span>${esc(p.name)}</span><span><span class="ok">✓ ${a.ok | 0}</span> &nbsp; <span class="bad">✗ ${a.bad | 0}</span></span></li>`).join("")}</ul>`;
+  } else {
+    const done = ps.filter(cur).length;
+    el.innerHTML = `<p>${done} of ${ps.length} submitted</p><ul class="list">${ps.map(p => `<li><span>${esc(p.name)}</span><span>${cur(p) ? "✓ submitted" : '<span class="muted">matching…</span>'}</span></li>`).join("")}</ul>`;
+  }
+}
+
+function hostReveal(){
+  if (H.phase !== "question") return;
+  clearTimeout(H.autoRevealTimer); H.autoRevealTimer = null;
+  const r = H.round, ps = allPlayers().filter(p => p.ans && p.ans.rid === r.rid);
+  // record raw answers so overrides can recompute later
+  H.secret.answers = ps.map(p => ({cid: p.cid, name: p.name, ans: p.ans}));
+  H.phase = "reveal";
+  computeReveal();
+  pushState(); renderStage(); renderHostPlayers();
+}
+
+function computeReveal(){
+  const r = H.round, rid = r.rid, answers = H.secret.answers || [], pts = {};
+  if (r.g === "ff") {
+    const pr = FF_PROMPTS.find(p => p.id === H.secret.pid), ov = H.overrides[rid] || {};
+    const valid = c => c && (ov[c] === true || (pr.a.includes(c) && ov[c] !== false));
+    const counts = {};
+    answers.forEach(a => { const c = a.ans.c; if (valid(c)) counts[c] = (counts[c] || 0) + 1; });
+    const picks = answers.map(a => {
+      const c = typeof a.ans.c === "string" ? a.ans.c : null, ok = valid(c);
+      let ti = ok ? tierIndex(pr, c) : -1; if (ok && ti < 0) ti = 4; // accepted by controller but not in key → Farflung
+      const k = ok ? counts[c] : 0, km = ok ? Math.round(TIERS[ti].km / k) : 0;
+      pts[a.cid] = km;
+      return [a.cid, a.name, c, ok ? 1 : 0, ti, k, km];
+    }).sort((x, y) => y[6] - x[6]);
+    H.reveal = {g: "ff", rid, prompt: r.prompt, picks, key: pr.a.map(c => [c, tierIndex(pr, c)]), note: pr.n || ""};
+  } else if (r.g === "math") {
+    const rows = answers.map(a => { const ok = Math.max(0, a.ans.ok | 0), bad = Math.max(0, a.ans.bad | 0); pts[a.cid] = ok * 10; return [a.cid, a.name, ok, bad, ok * 10]; })
+      .sort((x, y) => y[2] - x[2] || x[3] - y[3]);
+    H.reveal = {g: "math", rid, rows};
+  } else {
+    const set = H.secret.set;
+    const rows = answers.map(a => {
+      const picks = Array.isArray(a.ans.picks) ? a.ans.picks : [];
+      const n = set.filter((qi, i) => picks[i] === QUOTES[qi].w).length;
+      pts[a.cid] = n * 20; return [a.cid, a.name, n, n * 20];
+    }).sort((x, y) => y[2] - x[2]);
+    H.reveal = {g: "philo", rid, key: set.map(qi => [QUOTES[qi].w, QUOTES[qi].s]), rows, total: set.length};
+  }
+  H.history[rid] = pts;
+  // rebuild totals from history so overrides never double count
+  const names = {}; Object.entries(H.scores).forEach(([cid, s]) => names[cid] = s.name);
+  answers.forEach(a => names[a.cid] = a.name);
+  const totals = {}; Object.keys(names).forEach(cid => totals[cid] = 0);
+  Object.values(H.history).forEach(h => Object.entries(h).forEach(([cid, p]) => totals[cid] = (totals[cid] || 0) + p));
+  H.scores = {}; Object.keys(totals).forEach(cid => H.scores[cid] = {name: names[cid] || "Player", pts: totals[cid]});
+}
+
+function renderRevealStage(){
+  const R = H.reveal, st = $("#stage");
+  let body = "";
+  if (R.g === "ff") {
+    body = `<div class="stage-head"><span class="badge bg-ff">FarFlung · results</span></div>
+      <div class="big-q">${esc(R.prompt)}</div>
+      <table class="results-table"><tr><th>Player</th><th>Pin</th><th>Tier</th><th>Shared</th><th>km</th></tr>
+      ${R.picks.map(p => `<tr class="click" data-c="${esc(p[2] || "")}" title="Click to toggle valid / invalid"><td>${esc(p[1])}</td><td>${esc(p[2] || "—")}</td><td>${tierChip(p[3] ? p[4] : -1)}</td><td>${p[5] > 1 ? "×" + p[5] : ""}</td><td>${p[6]}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No pins this round.</td></tr>'}
+      </table>
+      <p class="note">Click a row to accept or reject that country (e.g. a disputed answer). Scores update on every screen.</p>
+      <details><summary class="muted">Full answer key</summary><ul class="answer-key">${R.key.map(([c, t]) => `<li><span>${esc(c)}</span>${tierChip(t)}</li>`).join("")}</ul>${R.note ? `<div class="note">${esc(R.note)}</div>` : ""}</details>`;
+  } else if (R.g === "math") {
+    body = `<div class="stage-head"><span class="badge bg-math">Math Sprint · results</span></div>
+      <table class="results-table"><tr><th>#</th><th>Player</th><th>Correct</th><th>Misses</th><th>Pts</th></tr>
+      ${R.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[1])}</td><td class="ok">${r[2]}</td><td class="bad">${r[3]}</td><td>${r[4]}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">Nobody answered.</td></tr>'}</table>`;
+  } else {
+    body = `<div class="stage-head"><span class="badge bg-philo">Philosopher Match · results</span></div>
+      <ol>${R.key.map(([w, s], i) => `<li style="margin:6px 0"><i>“${esc(H.round.quotes[i])}”</i><br><b>${esc(w)}</b> <span class="muted">— ${esc(s)}</span></li>`).join("")}</ol>
+      <table class="results-table"><tr><th>#</th><th>Player</th><th>Correct</th><th>Pts</th></tr>
+      ${R.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[1])}</td><td>${r[2]} / ${R.total}</td><td>${r[3]}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No submissions.</td></tr>'}</table>`;
+  }
+  st.innerHTML = body + `<div class="actions"><button class="primary" id="againBtn">↻ Play again</button><button id="nextBtn">Choose another game</button></div>
+    <p class="note">Play again deals a fresh question of the same game and starts it on every screen. Scores carry over — use “New game” to reset them.</p>`;
+  $("#againBtn").onclick = hostPlayAgain;
+  $("#nextBtn").onclick = () => {
+    H.phase = "lobby"; H.round = null; H.reveal = null;
+    if (H.tab === "philo") H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
+    if (H.tab === "ff") { const pool = FF_PROMPTS.filter(p => !H.used.includes(p.id)); if (pool.length) H.cfg.ff.pid = pool[0].id; }
+    pushState(); renderStage();
+  };
+  st.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => {
+    const c = tr.dataset.c; if (!c) return;
+    const pr = FF_PROMPTS.find(p => p.id === H.secret.pid), ov = H.overrides[R.rid] = H.overrides[R.rid] || {};
+    const currentlyValid = ov[c] === true || (pr.a.includes(c) && ov[c] !== false);
+    ov[c] = !currentlyValid;
+    computeReveal(); pushState(); renderStage(); renderHostPlayers();
+  });
+}
+
+/* =====================================================================
+   PLAYER
+   ===================================================================== */
+const P = {name: "", st: null, stAt: 0, board: null, epoch: null, t0: 0, lastHeard: 0, seq: -1, bseq: -1,
+  renderedKey: "", ff: {}, philo: {}, math: null};
+
+function startPlayer(name){
+  P.name = name;
+  $("#roleChip").textContent = name; $("#roleChip").classList.remove("hidden");
+  Net.presence({cid: Net.cid, role: "player", name});
+  Net.on("state", onState);
+  Net.on("board", onBoard);
+  renderPlayer(true);
+  setInterval(playerTick, 200);
+}
+function acceptHost(m){
+  if (!m || typeof m !== "object" || typeof m.epoch !== "string") return false;
+  const now = Date.now();
+  if (m.epoch !== P.epoch) {
+    // switch controllers if the current one went quiet, or a newer controller started
+    if (P.epoch && now - P.lastHeard < 6000 && (m.t0 | 0) <= P.t0) return false;
+    P.epoch = m.epoch; P.t0 = m.t0 | 0; P.seq = -1; P.bseq = -1;
+  }
+  P.lastHeard = now; return true;
+}
+function onState(m){
+  if (!acceptHost(m) || m.seq < P.seq) return;
+  const prev = P.st; P.seq = m.seq; P.st = m; P.stAt = Date.now();
+  if (m.drink && m.drink.on) { if (!frozen || $("#drinkMsg").textContent !== (m.drink.msg || "")) showDrink(String(m.drink.msg || "").slice(0, 80), false); }
+  else if (frozen) hideDrink();
+  const key = keyOf(m);
+  if (key !== P.renderedKey) renderPlayer(true);
+  else if (!prev) renderPlayer(true);
+}
+function onBoard(m){
+  if (!acceptHost(m) || m.seq < P.bseq) return;
+  const before = P.board ? JSON.stringify([P.board.reveal, P.board.scores]) : "";
+  P.bseq = m.seq; P.board = m;
+  const st = P.st;
+  if (!st || st.phase === "question") { updateMyScore(); return; }
+  if (JSON.stringify([m.reveal, m.scores]) !== before) renderPlayer(true);
+}
+function keyOf(st){ return st ? `${st.epoch}|${st.phase}|${st.round ? st.round.rid : ""}` : ""; }
+function myScore(){ if (!P.board || !Array.isArray(P.board.scores)) return 0; const r = P.board.scores.find(s => s[0] === Net.cid); return r ? r[2] : 0; }
+function updateMyScore(){ const el = $("#myScore"); if (el) el.textContent = myScore() + " pts"; }
+function remNow(){
+  const st = P.st; if (!st || st.rem == null) return null;
+  return Math.max(0, st.rem - (st.paused ? 0 : Date.now() - P.stAt));
+}
+function scoreboardHTML(){
+  const rows = P.board && Array.isArray(P.board.scores) ? P.board.scores : [];
+  if (!rows.length) return "";
+  return `<div class="card"><h3>Scoreboard</h3><ul class="list score-list">${rows.map((r, i) => `<li><span class="n"><span class="rank">${i + 1}.</span>${esc(r[1])}${r[0] === Net.cid ? ' <span class="muted">(you)</span>' : ""}</span><span>${r[2] | 0}</span></li>`).join("")}</ul></div>`;
+}
+const PIN_SVG = '<svg class="pin-ico" viewBox="0 0 60 84"><path d="M30 80 C30 80 6 48 6 28 A24 24 0 0 1 54 28 C54 48 30 80 30 80Z" fill="#d7263d" stroke="#000" stroke-width="5"/><circle cx="30" cy="28" r="10" fill="#fff" stroke="#000" stroke-width="4"/></svg>';
+
+function playRoot(){ return $("#playArea") || $("#app"); }
+function renderPlayer(force){
+  const st = P.st, app = playRoot();
+  if (!app) return;
+  P.renderedKey = keyOf(st);
+  const head = `<div class="phead"><div><span class="muted">Playing as</span> ${esc(P.name)}</div><span class="chip" id="myScore">${myScore()} pts</span></div>`;
+  if (!st) {
+    app.innerHTML = `<div class="player-wrap">${head}<div class="waiting"><div class="big">Waiting for the controller…</div><p class="muted">Keep this screen open. Questions and drink calls will appear here.</p></div></div>`;
+    return;
+  }
+  if (st.phase === "lobby" || !st.round) {
+    app.innerHTML = `<div class="player-wrap">${head}<div class="waiting"><div class="big">Next round coming up</div><p class="muted">The controller is picking the game.</p></div>${scoreboardHTML()}</div>`;
+    return;
+  }
+  const r = st.round;
+  if (st.phase === "question") {
+    if (r.g === "ff") renderFF(app, head, r);
+    else if (r.g === "math") renderMath(app, head, r);
+    else if (r.g === "philo") renderPhilo(app, head, r);
+    playerTick();
+    return;
+  }
+  if (st.phase === "reveal") renderPlayerReveal(app, head, r);
+}
+
+function timerHTML(r){ return r.dur ? `<div class="timer"><div id="tbar" style="width:100%"></div></div><div class="timer-txt" id="ttxt"></div>` : ""; }
+function timeUp(){ const r = remNow(); return r !== null && r <= 0; }
+
+// ---- FarFlung (player) ----
+function renderFF(app, head, r){
+  const mine = P.ff[r.rid];
+  app.innerHTML = `<div class="player-wrap">${head}
+    <div class="ff-card">${PIN_SVG}
+      <div class="ff-label">FarFlung · expedition prompt</div>
+      <div class="big-q">${esc(r.prompt)}</div>
+      <div class="muted">Pin a country that fits. The rarer your pick, the further you go.</div>
+      ${timerHTML(r)}
+      <div id="ffBody"></div>
+    </div></div>`;
+  drawFFBody(r, !!mine);
+}
+function drawFFBody(r, pinned){
+  const body = $("#ffBody"); if (!body) return;
+  const mine = P.ff[r.rid];
+  if (pinned && mine) {
+    body.innerHTML = `<div class="pinned">📍 ${esc(mine)}</div><div class="actions"><button class="small" id="ffChange" ${timeUp() ? "disabled" : ""}>Change pin</button></div><p class="muted">Locked in. Wait for the reveal.</p>`;
+    $("#ffChange").onclick = () => drawFFBody(r, false);
+    return;
+  }
+  body.innerHTML = `
+    <div style="margin-top:14px;position:relative">
+      <input id="ffIn" type="text" autocomplete="off" placeholder="Type a country…" value="${esc(mine || "")}">
+      <ul class="sugg hidden" id="ffSugg"></ul>
+      <div class="err" id="ffErr"></div>
+      <div class="actions"><button class="primary" id="ffPin">📍 Pin it</button></div>
+    </div>`;
+  const inp = $("#ffIn"), sug = $("#ffSugg"); let hl = -1, items = [];
+  const draw = () => {
+    items = suggestCountries(inp.value);
+    if (!items.length || (items.length === 1 && resolveCountry(inp.value) === items[0])) { sug.classList.add("hidden"); return; }
+    sug.innerHTML = items.map((c, i) => `<li data-i="${i}" class="${i === hl ? "hl" : ""}">${esc(c)}</li>`).join("");
+    sug.classList.remove("hidden");
+    sug.querySelectorAll("li").forEach(li => li.onmousedown = e => { e.preventDefault(); inp.value = items[+li.dataset.i]; sug.classList.add("hidden"); submit(); });
+  };
+  const submit = () => {
+    if (frozen) return;
+    if (timeUp()) { $("#ffErr").textContent = "Time’s up!"; return; }
+    let c = resolveCountry(inp.value);
+    if (!c && hl >= 0 && items[hl]) c = items[hl];
+    if (!c) { const s = suggestCountries(inp.value); if (s.length === 1) c = s[0]; }
+    if (!c) { $("#ffErr").textContent = "That isn’t a recognised country — pick one from the list."; return; }
+    P.ff[r.rid] = c;
+    Net.presence({ans: {rid: r.rid, c}});
+    drawFFBody(r, true);
+  };
+  inp.oninput = () => { hl = -1; $("#ffErr").textContent = ""; draw(); };
+  inp.onkeydown = e => {
+    if (e.key === "ArrowDown") { hl = Math.min(items.length - 1, hl + 1); draw(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { hl = Math.max(-1, hl - 1); draw(); e.preventDefault(); }
+    else if (e.key === "Enter") { if (hl >= 0 && items[hl]) inp.value = items[hl]; sug.classList.add("hidden"); submit(); }
+  };
+  inp.onblur = () => setTimeout(() => sug.classList.add("hidden"), 150);
+  $("#ffPin").onclick = submit;
+  if (!frozen) inp.focus();
+}
+
+// ---- Math Sprint (player) ----
+function renderMath(app, head, r){
+  if (!P.math || P.math.rid !== r.rid) P.math = {rid: r.rid, i: 0, ok: 0, bad: 0, probs: mathProblems(r.op, r.diff, r.seed)};
+  const M = P.math;
+  app.innerHTML = `<div class="player-wrap">${head}
+    <div class="math-card">
+      <div class="ff-label" style="color:var(--math)">Math Sprint · ${esc(OP_LABEL[r.op] || "")} · ${esc(r.diff)}</div>
+      ${timerHTML(r)}
+      <div class="math-problem" id="mProb">${esc(M.probs[M.i].text)} =</div>
+      <input class="math-input" id="mIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+      <div class="actions" style="justify-content:center"><button class="primary" id="mGo">Enter ↵</button><button id="mSkip">Skip</button></div>
+      <div class="math-stats"><span class="ok">✓ <b id="mOk">${M.ok}</b></span><span class="bad">✗ <b id="mBad">${M.bad}</b></span></div>
+      <div class="err" id="mErr"></div>
+    </div></div>`;
+  const inp = $("#mIn");
+  const sync = () => { $("#mOk").textContent = M.ok; $("#mBad").textContent = M.bad; $("#mProb").textContent = M.probs[M.i].text + " ="; Net.presence({ans: {rid: r.rid, ok: M.ok, bad: M.bad}}); };
+  const submit = () => {
+    if (frozen || timeUp()) return;
+    const v = inp.value.trim(); if (v === "") return;
+    if (Number(v) === M.probs[M.i].ans && /^-?\d+$/.test(v)) { M.ok++; M.i++; inp.value = ""; }
+    else { M.bad++; inp.value = ""; const c = $(".math-card"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+    if (M.i >= M.probs.length) M.i = 0;
+    sync(); inp.focus();
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") submit(); };
+  $("#mGo").onclick = submit;
+  $("#mSkip").onclick = () => { if (frozen || timeUp()) return; M.bad++; M.i++; if (M.i >= M.probs.length) M.i = 0; inp.value = ""; sync(); inp.focus(); };
+  Net.presence({ans: {rid: r.rid, ok: M.ok, bad: M.bad}});
+  if (!frozen) inp.focus();
+}
+
+// ---- Philosopher Match (player) ----
+function renderPhilo(app, head, r){
+  const S = P.philo[r.rid] = P.philo[r.rid] || {picks: r.quotes.map(() => ""), done: false};
+  app.innerHTML = `<div class="player-wrap">${head}
+    <div class="philo-card">
+      <div class="ff-label" style="color:var(--philo)">Philosopher Match · who said it?</div>
+      ${timerHTML(r)}
+      ${r.quotes.map((q, i) => `<div class="quote"><q>${esc(q)}</q>
+        <select data-i="${i}" ${S.done ? "disabled" : ""}><option value="">— choose a philosopher —</option>${r.names.map(n => `<option ${S.picks[i] === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`).join("")}
+      <div class="err" id="pErr"></div>
+      <div class="actions">${S.done ? '<span class="muted">Submitted — wait for the reveal.</span>' : '<button class="primary" id="pGo">Lock in answers</button>'}</div>
+    </div></div>`;
+  document.querySelectorAll(".quote select").forEach(sel => sel.onchange = () => { S.picks[+sel.dataset.i] = sel.value; });
+  const go = $("#pGo");
+  if (go) go.onclick = () => {
+    if (frozen) return;
+    if (timeUp()) { $("#pErr").textContent = "Time’s up!"; return; }
+    if (S.picks.some(p => !p) && !confirm("Some quotes are unmatched. Lock in anyway?")) return;
+    S.done = true; Net.presence({ans: {rid: r.rid, picks: S.picks}}); renderPhilo(playRoot(), playRoot().querySelector(".phead").outerHTML, r);
+  };
+}
+
+function playerTick(){
+  const st = P.st; if (!st || st.phase !== "question" || !st.round) return;
+  const r = st.round, rem = remNow();
+  const bar = $("#tbar"), txt = $("#ttxt");
+  if (bar && rem !== null && r.dur) {
+    bar.style.width = Math.max(0, Math.min(100, rem / (r.dur * 1000) * 100)) + "%";
+    txt.textContent = rem <= 0 ? "Time’s up!" : (st.paused ? fmtSec(rem) + " (paused)" : fmtSec(rem));
+  }
+  if (rem !== null && rem <= 0) {
+    // lock inputs when time runs out
+    ["#ffIn", "#ffPin", "#ffChange", "#mIn", "#mGo", "#mSkip", "#pGo"].forEach(s => { const e = $(s); if (e) e.disabled = true; });
+    document.querySelectorAll(".quote select").forEach(s => s.disabled = true);
+  }
+  // auto-submit philosophy picks at time-up so partial work counts
+  if (r.g === "philo" && rem !== null && rem <= 0) {
+    const S = P.philo[r.rid]; if (S && !S.done && S.picks.some(Boolean)) { S.done = true; Net.presence({ans: {rid: r.rid, picks: S.picks}}); }
+  }
+}
+
+function renderPlayerReveal(app, head, r){
+  const R = P.board && P.board.reveal && P.board.reveal.rid === r.rid ? P.board.reveal : null;
+  if (!R) { app.innerHTML = `<div class="player-wrap">${head}<div class="waiting"><div class="big">Revealing…</div></div></div>`; return; }
+  let body = "";
+  if (R.g === "ff") {
+    const me = R.picks.find(p => p[0] === Net.cid);
+    const pickedBy = {}; R.picks.forEach(p => { if (p[2]) (pickedBy[p[2]] = pickedBy[p[2]] || []).push(p[1]); });
+    body = `<div class="ff-card">${PIN_SVG}
+      <div class="ff-label">FarFlung · results</div>
+      <div class="big-q">${esc(R.prompt)}</div>
+      ${me ? `<div class="pinned">📍 ${esc(me[2] || "—")} ${tierChip(me[3] ? me[4] : -1)}</div>
+              <div style="font-size:1.3rem">${me[6]} km${me[5] > 1 ? ` <span class="muted">(shared with ${me[5] - 1} other${me[5] > 2 ? "s" : ""})</span>` : ""}</div>`
+           : '<p class="muted">You didn’t pin a country this round.</p>'}
+      <h3 style="margin-top:18px">Every valid answer</h3>
+      <ul class="answer-key">${R.key.map(([c, t]) => `<li><span>${esc(c)}${pickedBy[c] ? ` <span class="muted">← ${esc(pickedBy[c].join(", "))}</span>` : ""}</span>${tierChip(t)}</li>`).join("")}</ul>
+      ${R.note ? `<div class="note">${esc(R.note)}</div>` : ""}
+    </div>`;
+  } else if (R.g === "math") {
+    body = `<div class="math-card" style="text-align:left"><div class="ff-label" style="color:var(--math)">Math Sprint · results</div>
+      <table class="results-table"><tr><th>#</th><th>Player</th><th>Correct</th><th>Misses</th></tr>
+      ${R.rows.map((x, i) => `<tr${x[0] === Net.cid ? ' style="background:#eef6fa"' : ""}><td>${i + 1}</td><td>${esc(x[1])}</td><td class="ok">${x[2]}</td><td class="bad">${x[3]}</td></tr>`).join("")}</table></div>`;
+  } else {
+    const S = P.philo[r.rid] || {picks: []};
+    const mine = R.rows.find(x => x[0] === Net.cid);
+    body = `<div class="philo-card"><div class="ff-label" style="color:var(--philo)">Philosopher Match · results</div>
+      ${mine ? `<div class="big-q">${mine[2]} / ${R.total} correct</div>` : ""}
+      ${r.quotes.map((q, i) => { const [w, s] = R.key[i] || ["", ""]; const p = S.picks[i]; return `<div class="quote"><q>${esc(q)}</q>
+        <div class="verdict"><b>${esc(w)}</b>${s ? ` <span class="src">— ${esc(s)}</span>` : ""}</div>
+        ${p ? `<div class="verdict ${p === w ? "ok" : "bad"}">${p === w ? "✓ You got it" : "✗ You said " + esc(p)}</div>` : ""}</div>`; }).join("")}
+      </div>`;
+  }
+  app.innerHTML = `<div class="player-wrap">${head}${body}<p class="center muted" style="margin:16px 0">${H.playing ? "Use “Play again” in the controller bar for another round." : "Waiting for the controller to play again…"}</p>${scoreboardHTML()}</div>`;
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+Net.init();
+$("#roleChip").style.cursor = "pointer";
+$("#roleChip").title = "Leave and choose a different role";
+$("#roleChip").onclick = () => {
+  if (!confirm("Leave this screen and go back to the start?")) return;
+  store.set("sym.role", null, true); location.reload();
+};
+(function boot(){
+  const role = store.get("sym.role", null, true);
+  const name = store.get("sym.name", "");
+  if (role === "host") startHost();
+  else if (role === "player" && name) startPlayer(name);
+  else renderLanding();
+})();
+</script>
+</body>
+</html>
