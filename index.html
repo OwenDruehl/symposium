@@ -363,6 +363,26 @@ const FF_PROMPTS = [
   {id:"enc", p:"Countries completely surrounded by one other country", a:["Vatican City","San Marino","Lesotho"]},
   {id:"ind", p:"Countries that share a land border with India", a:["Pakistan","China","Bangladesh","Nepal","Bhutan","Myanmar"], n:"India also claims a border with Afghanistan through Kashmir territory it does not control — the controller can accept Afghanistan by clicking it after reveal."},
   {id:"vvv", p:"Countries whose English short name contains the letter V", a:["Venezuela","Vietnam","Bolivia","Slovakia","Slovenia","Latvia","Moldova","Maldives","El Salvador","Bosnia and Herzegovina","Kosovo","Vanuatu","Tuvalu","Cabo Verde","Côte d'Ivoire","Vatican City","Saint Vincent and the Grenadines","Saint Kitts and Nevis"], n:"Spelled as in this game’s country list (e.g. Cabo Verde, Côte d'Ivoire)."}
+  {id:"sui", p:"Countries that border Switzerland", a:["Germany","France","Italy","Austria","Liechtenstein"]},
+  {id:"arg", p:"Countries that border Argentina", a:["Chile","Brazil","Uruguay","Paraguay","Bolivia"]},
+  {id:"g7",  p:"The G7 member countries", a:["United States","United Kingdom","France","Germany","Japan","Italy","Canada"], n:"The European Union also attends G7 summits but is not counted as a member country."},
+  {id:"pol", p:"Countries that border Poland", a:["Germany","Czechia","Ukraine","Slovakia","Lithuania","Belarus","Russia"], n:"Russia borders Poland at Kaliningrad; Lithuania borders both Poland and Kaliningrad."},
+  {id:"esp", p:"Countries that share a land border with Spain", a:["France","Portugal","Andorra","Morocco","United Kingdom"], n:"Morocco borders Spain at the cities of Ceuta and Melilla; the United Kingdom at Gibraltar."},
+  {id:"ukr", p:"Countries that border Ukraine", a:["Russia","Poland","Belarus","Romania","Hungary","Slovakia","Moldova"]},
+  {id:"blk", p:"Countries with a Black Sea coastline", a:["Turkey","Russia","Ukraine","Romania","Bulgaria","Georgia"]},
+  {id:"tur", p:"Countries that share a land border with Turkey", a:["Greece","Syria","Iran","Iraq","Bulgaria","Georgia","Armenia","Azerbaijan"], n:"Azerbaijan borders Turkey through its Nakhchivan exclave."},
+  {id:"aut", p:"Countries that border Austria", a:["Germany","Italy","Switzerland","Czechia","Hungary","Slovenia","Slovakia","Liechtenstein"]},
+  {id:"bal", p:"Countries with a Baltic Sea coastline", a:["Sweden","Germany","Poland","Finland","Russia","Denmark","Estonia","Latvia","Lithuania"]},
+  {id:"irn", p:"Countries that share a land border with Iran", a:["Iraq","Turkey","Afghanistan","Pakistan","Turkmenistan","Azerbaijan","Armenia"], n:"Azerbaijan includes its Nakhchivan exclave, which also borders Iran."},
+  {id:"sau", p:"Countries that share a land border with Saudi Arabia", a:["Yemen","Jordan","Iraq","Kuwait","United Arab Emirates","Oman","Qatar"], n:"Bahrain is linked to Saudi Arabia by the King Fahd Causeway but has no land border."},
+  {id:"wol", p:"Countries that have hosted the Winter Olympics", a:["United States","France","Switzerland","Italy","Canada","Japan","Norway","Austria","Germany","Russia","South Korea","China","Bosnia and Herzegovina"], n:"Through Milan Cortina 2026. Germany = Garmisch-Partenkirchen 1936; Russia = Sochi 2014; Bosnia and Herzegovina = Sarajevo 1984 (then Yugoslavia)."},
+  {id:"kaz", p:"Countries that share a land border with Kazakhstan", a:["Russia","China","Uzbekistan","Kyrgyzstan","Turkmenistan"]},
+  {id:"lao", p:"Countries that border Laos", a:["Thailand","Vietnam","China","Cambodia","Myanmar"]},
+  {id:"arc", p:"Countries with a coastline on the Arctic Ocean", a:["Russia","Canada","United States","Norway","Denmark"], n:"The United States via Alaska; Denmark via Greenland."},
+  {id:"tza", p:"Countries that share a land border with Tanzania", a:["Kenya","Uganda","Mozambique","Zambia","Malawi","Rwanda","Burundi","DR Congo"]},
+  {id:"zmb", p:"Countries that share a land border with Zambia", a:["Zimbabwe","Tanzania","Mozambique","Malawi","DR Congo","Angola","Namibia","Botswana"], n:"Zambia and Botswana meet at a very short border near the Zambezi at Kazungula."},
+  {id:"eul", p:"Landlocked countries in Europe", a:["Austria","Switzerland","Czechia","Hungary","Slovakia","Serbia","Luxembourg","Belarus","North Macedonia","Moldova","Liechtenstein","Andorra","San Marino","Vatican City","Kosovo"], n:"Kazakhstan, Armenia, Azerbaijan and Georgia are not counted here (transcontinental or usually placed in Asia)."},
+  {id:"cod", p:"Countries that share a land border with DR Congo", a:["Angola","Zambia","Tanzania","Uganda","Rwanda","Burundi","South Sudan","Central African Republic","Congo"], n:"“Congo” means the Republic of the Congo (Brazzaville)."}
 ];
 
 // RARE FINDS (Krillion-style): name as many answers as you can; rarer answers score more.
@@ -373,9 +393,9 @@ const RF_WRONG_PENALTY = 5; // points taken off for each answer that doesn't fit
 // Rarity tiers: an answer's tier comes from its position in the answer list (first = most obvious).
 const TIERS = [
   {n:"Obvious",          pts:10,  c:"#8d8d8d"},
-  {n:"Common",           pts:15,  c:"#5f8f96"},
-  {n:"Solid",            pts:30,  c:"#2a9d8f"},
-  {n:"Rare",             pts:60,  c:"#2e86ab"},
+  {n:"Common",           pts:20,  c:"#5f8f96"},
+  {n:"Solid",            pts:40,  c:"#2a9d8f"},
+  {n:"Rare",             pts:65,  c:"#2e86ab"},
   {n:"Deep cut",         pts:85,  c:"#6a2c91"},
   {n:"One in a million", pts:100, c:"#d7263d"}
 ];
