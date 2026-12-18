@@ -122,6 +122,15 @@
   .sugg li{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
   .sugg li:last-child{border-bottom:none}
   .sugg li:hover,.sugg li.hl{background:var(--ink);color:#fff}
+  .sugg li{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .sugg li b{font-weight:bold}
+  .sugg li .via{font-size:.8rem;opacity:.65;font-style:italic}
+  .sugg li .kbd{font-size:.7rem;border:1px solid currentColor;border-radius:4px;padding:0 .35em;opacity:.6}
+  .ac-wrap{position:relative;background:#fff;border-radius:10px}
+  .ac-wrap input{position:relative;background:transparent!important;z-index:1}
+  .ac-ghost{position:absolute;inset:0;border:2px solid transparent;padding:.5em .7em;font:inherit;font-size:1rem;line-height:normal;
+    white-space:pre;overflow:hidden;color:#b5b5b5;pointer-events:none;display:flex;align-items:center}
+  .ac-ghost .typed{color:transparent}
   .pinned{font-size:1.6rem;margin:10px 0}
   .pins{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;padding:0;list-style:none}
   .pins li{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:.2em .4em .2em .8em}
@@ -362,7 +371,7 @@ const FF_PROMPTS = [
   {id:"gui", p:"Countries with “Guinea” in their name", a:["Guinea","Papua New Guinea","Equatorial Guinea","Guinea-Bissau"]},
   {id:"enc", p:"Countries completely surrounded by one other country", a:["Vatican City","San Marino","Lesotho"]},
   {id:"ind", p:"Countries that share a land border with India", a:["Pakistan","China","Bangladesh","Nepal","Bhutan","Myanmar"], n:"India also claims a border with Afghanistan through Kashmir territory it does not control — the controller can accept Afghanistan by clicking it after reveal."},
-  {id:"vvv", p:"Countries whose English short name contains the letter V", a:["Venezuela","Vietnam","Bolivia","Slovakia","Slovenia","Latvia","Moldova","Maldives","El Salvador","Bosnia and Herzegovina","Kosovo","Vanuatu","Tuvalu","Cabo Verde","Côte d'Ivoire","Vatican City","Saint Vincent and the Grenadines","Saint Kitts and Nevis"], n:"Spelled as in this game’s country list (e.g. Cabo Verde, Côte d'Ivoire)."}
+  {id:"vvv", p:"Countries whose English short name contains the letter V", a:["Venezuela","Vietnam","Bolivia","Slovakia","Slovenia","Latvia","Moldova","Maldives","El Salvador","Bosnia and Herzegovina","Kosovo","Vanuatu","Tuvalu","Cabo Verde","Côte d'Ivoire","Vatican City","Saint Vincent and the Grenadines","Saint Kitts and Nevis"], n:"Spelled as in this game’s country list (e.g. Cabo Verde, Côte d'Ivoire)."},
   {id:"sui", p:"Countries that border Switzerland", a:["Germany","France","Italy","Austria","Liechtenstein"]},
   {id:"arg", p:"Countries that border Argentina", a:["Chile","Brazil","Uruguay","Paraguay","Bolivia"]},
   {id:"g7",  p:"The G7 member countries", a:["United States","United Kingdom","France","Germany","Japan","Italy","Canada"], n:"The European Union also attends G7 summits but is not counted as a member country."},
@@ -471,16 +480,49 @@ COUNTRIES.forEach(c => COUNTRY_INDEX.set(norm(c), c));
 Object.entries(ALIASES).forEach(([a, c]) => { if (!COUNTRY_INDEX.has(norm(a))) COUNTRY_INDEX.set(norm(a), c); });
 const SEARCH_KEYS = [...COUNTRY_INDEX.entries()]; // [normKey, canonical]
 function resolveCountry(input){ return COUNTRY_INDEX.get(norm(input)) || null; }
-function suggestCountries(input, max = 6){
-  const q = norm(input); if (!q) return [];
-  const starts = [], contains = [];
-  for (const [k, c] of SEARCH_KEYS) {
-    if (k.startsWith(q) || k.split(" ").some(w => w.startsWith(q))) { if (!starts.includes(c)) starts.push(c); }
-    else if (k.includes(q)) { if (!contains.includes(c)) contains.push(c); }
+const ALIAS_DISPLAY = new Map(Object.keys(ALIASES).map(a => [norm(a), a]));
+// Edit distance with swapped letters counted as one edit; stops early past `max`.
+function editDist(a, b, max){
+  const m = a.length, n = b.length; if (Math.abs(m - n) > max) return max + 1;
+  let prev2 = null, prev = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i]; let rowMin = i;
+    for (let j = 1; j <= n; j++) {
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v; if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev; prev = cur;
   }
-  const out = starts.concat(contains.filter(c => !starts.includes(c)));
-  return out.slice(0, max);
+  return prev[n];
 }
+// Ranked country suggestions: [{c: country, via: alias typed (or null), score}]
+function rankCountries(input, max = 6){
+  const q = norm(input); if (!q) return [];
+  const tol = q.length >= 7 ? 2 : q.length >= 4 ? 1 : 0;   // typos allowed for longer input
+  const best = new Map();
+  for (const [k, c] of SEARCH_KEYS) {
+    const isAlias = k !== norm(c);
+    let s = null;
+    if (k === q) s = 0;
+    else if (k.startsWith(q)) s = 1;
+    else if (k.split(" ").some(w => w.startsWith(q))) s = 2;
+    else if (k.includes(q)) s = 3;
+    else if (tol) {
+      const d = Math.min(editDist(q, k, tol), editDist(q, k.slice(0, q.length), tol), editDist(q, k.slice(0, q.length + 1), tol));
+      if (d <= tol) s = 4 + d;
+    }
+    if (s === null) continue;
+    if (isAlias) s += 0.5;                                    // real names rank just above nicknames
+    const b = best.get(c);
+    if (!b || s < b.score) best.set(c, {score: s, via: isAlias ? (ALIAS_DISPLAY.get(k) || null) : null});
+  }
+  return [...best.entries()]
+    .sort((a, b) => a[1].score - b[1].score || a[0].length - b[0].length || a[0].localeCompare(b[0]))
+    .slice(0, max).map(([c, v]) => ({c, via: v.via, score: v.score}));
+}
+function suggestCountries(input, max = 6){ return rankCountries(input, max).map(x => x.c); }
 function tierIndex(prompt, answer){
   const i = prompt.a.indexOf(answer); if (i < 0) return -1;
   const n = prompt.a.length; return n === 1 ? TOP_TIER : Math.round(i * TOP_TIER / (n - 1));
@@ -1521,7 +1563,8 @@ function renderRF(app, head, r){
       <div class="muted">Name as many as you can before time runs out. Rarer answers score more; each wrong one costs ${RF_WRONG_PENALTY} pts.</div>
       ${timerHTML(r)}
       <div style="margin-top:14px;position:relative">
-        <input id="ffIn" type="text" autocomplete="off" maxlength="${RF_MAX_LEN}" placeholder="Type an answer, press Enter…">
+        <div class="ac-wrap"><div class="ac-ghost" id="ffGhost" aria-hidden="true"></div>
+        <input id="ffIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="${RF_MAX_LEN}" placeholder="Type an answer, press Enter…"></div>
         <ul class="sugg hidden" id="ffSugg"></ul>
         <div class="err" id="ffErr"></div>
         <div class="actions"><button class="primary" id="ffPin">Add answer</button></div>
@@ -1541,41 +1584,71 @@ function renderRF(app, head, r){
       pins.splice(+b.dataset.i, 1); send(); drawPins();
     });
   };
-  // Geography: suggest country names (spelling help only — the list is every country, not the answers)
-  const draw = () => {
-    if (!r.geo) { sug.classList.add("hidden"); return; }
-    items = suggestCountries(inp.value).filter(c => !has(c));
-    if (!items.length || (items.length === 1 && resolveCountry(inp.value) === items[0])) { sug.classList.add("hidden"); return; }
-    sug.innerHTML = items.map((c, i) => `<li data-i="${i}" class="${i === hl ? "hl" : ""}">${esc(c)}</li>`).join("");
-    sug.classList.remove("hidden");
-    sug.querySelectorAll("li").forEach(li => li.onmousedown = e => { e.preventDefault(); inp.value = items[+li.dataset.i]; sug.classList.add("hidden"); submit(); });
+  // Geography autofill (spelling help only — it searches every country, never just the answers):
+  // the best match is always highlighted, shown as grey completion text, and taken by Enter;
+  // Tab or → completes the text, ↑/↓ choose another, Esc closes the list.
+  const ghost = $("#ffGhost");
+  const deacc = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const boldPrefix = (name, typed) => {
+    const t = deacc(typed).trim(), n = deacc(name);
+    if (t && n.startsWith(t)) return `<b>${esc(name.slice(0, t.length))}</b>${esc(name.slice(t.length))}`;
+    const at = n.split(" ").reduce((pos, w, i, ws) => pos >= 0 ? pos : (w.startsWith(t) ? ws.slice(0, i).join(" ").length + (i ? 1 : 0) : -1), -1);
+    if (t && at > 0) return `${esc(name.slice(0, at))}<b>${esc(name.slice(at, at + t.length))}</b>${esc(name.slice(at + t.length))}`;
+    return esc(name);
   };
+  const drawGhost = () => {
+    const typed = inp.value, top = items[hl];
+    if (!r.geo || !top || top.via || !typed || /\s$/.test(typed) && !deacc(top.c).startsWith(deacc(typed))) { ghost.innerHTML = ""; return; }
+    if (!deacc(top.c).startsWith(deacc(typed))) { ghost.innerHTML = ""; return; }
+    ghost.innerHTML = `<span class="typed">${esc(typed)}</span>${esc(top.c.slice(typed.length))}`;
+  };
+  const hide = () => { sug.classList.add("hidden"); items = []; hl = -1; ghost.innerHTML = ""; };
+  const draw = (keepHl) => {
+    if (!r.geo) { hide(); return; }
+    items = rankCountries(inp.value, 6).filter(x => !has(x.c));
+    if (!items.length) { hide(); return; }
+    if (!keepHl || hl < 0 || hl >= items.length) hl = 0;
+    const exact = items.length === 1 && items[0].score < 1;
+    sug.innerHTML = items.map((x, i) => `<li data-i="${i}" class="${i === hl ? "hl" : ""}"><span>${boldPrefix(x.c, inp.value)}${x.via ? ` <span class="via">(${esc(x.via)})</span>` : ""}</span>${i === hl ? '<span class="kbd">Enter</span>' : ""}</li>`).join("");
+    sug.classList.toggle("hidden", exact);
+    sug.querySelectorAll("li").forEach(li => {
+      li.onmousedown = e => e.preventDefault();               // keep the keyboard open
+      li.onclick = () => { hl = +li.dataset.i; submit(); };
+    });
+    drawGhost();
+  };
+  const complete = () => { if (items[hl]) { inp.value = items[hl].c; draw(true); } };
+  const shake = () => { const w = inp.closest(".ac-wrap"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake"); };
   const submit = () => {
     if (frozen) return;
     const err = $("#ffErr");
     if (timeUp()) { err.textContent = "Time’s up!"; return; }
     let c = inp.value.replace(/\s+/g, " ").trim().slice(0, RF_MAX_LEN);
-    if (!c) return;
+    if (!c && !(r.geo && items[hl])) return;
     if (r.geo) {
-      let g = resolveCountry(c);
-      if (!g && hl >= 0 && items[hl]) g = items[hl];
-      if (!g) { const s1 = suggestCountries(c); if (s1.length === 1) g = s1[0]; }
-      if (!g) { err.textContent = "That isn’t a recognised country — pick one from the list."; return; }
+      let g = resolveCountry(c);                              // exact name or nickname
+      if (!g && items[hl]) g = items[hl].c;                   // otherwise the highlighted suggestion
+      if (!g) { err.textContent = "That isn’t a recognised country — pick one from the list."; shake(); return; }
       c = g;
     }
-    if (has(c)) { err.textContent = `You already said ${c}.`; inp.value = ""; return; }
+    if (has(c)) { err.textContent = `You already said ${c}.`; inp.value = ""; hide(); shake(); return; }
     if (pins.length >= RF_MAX_ANSWERS) { err.textContent = `That’s the limit — ${RF_MAX_ANSWERS} answers per question.`; return; }
     pins.push(c); send();
-    err.textContent = ""; inp.value = ""; hl = -1; sug.classList.add("hidden");
+    err.textContent = ""; inp.value = ""; hide();
     drawPins(); inp.focus();
   };
-  inp.oninput = () => { hl = -1; $("#ffErr").textContent = ""; draw(); };
+  inp.oninput = () => { $("#ffErr").textContent = ""; draw(false); };
   inp.onkeydown = e => {
-    if (e.key === "ArrowDown" && r.geo) { hl = Math.min(items.length - 1, hl + 1); draw(); e.preventDefault(); }
-    else if (e.key === "ArrowUp" && r.geo) { hl = Math.max(-1, hl - 1); draw(); e.preventDefault(); }
-    else if (e.key === "Enter") { if (hl >= 0 && items[hl]) inp.value = items[hl]; sug.classList.add("hidden"); submit(); }
+    const open = r.geo && items.length;
+    if (e.key === "ArrowDown" && open) { hl = (hl + 1) % items.length; draw(true); e.preventDefault(); }
+    else if (e.key === "ArrowUp" && open) { hl = (hl - 1 + items.length) % items.length; draw(true); e.preventDefault(); }
+    else if (e.key === "Tab" && open && inp.value) { complete(); e.preventDefault(); }
+    else if (e.key === "ArrowRight" && open && inp.selectionStart === inp.value.length && ghost.textContent) { complete(); e.preventDefault(); }
+    else if (e.key === "Escape" && open) { hide(); e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === "Enter") { e.preventDefault(); submit(); }
   };
-  inp.onblur = () => setTimeout(() => sug.classList.add("hidden"), 150);
+  inp.onblur = () => setTimeout(() => { sug.classList.add("hidden"); ghost.innerHTML = ""; }, 150);
+  inp.onfocus = () => { if (inp.value) draw(true); };
   $("#ffPin").onclick = submit;
   drawPins();
   if (pins.length) send();
