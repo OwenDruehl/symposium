@@ -1078,7 +1078,7 @@ function hostPanelHTML(){
         <div class="note">Freezes every screen (and pauses any round timer) until it’s released.</div>
       </div>
       <div class="card">
-        <h3>Players <span class="muted" id="pcount"></span></h3>
+        <h3>All-time leaderboard <span class="muted" id="pcount"></span></h3>
         <ul class="list score-list" id="hostPlayers"></ul>
         <div class="actions"><button class="small" id="newGame">New game (reset scores)</button></div>
       </div>
@@ -1472,7 +1472,7 @@ function renderRevealStage(){
    PLAYER
    ===================================================================== */
 const P = {name: "", st: null, stAt: 0, board: null, epoch: null, t0: 0, lastHeard: 0, seq: -1, bseq: -1,
-  renderedKey: "", ff: {}, philo: {}, math: null};
+  renderedKey: "", ff: {}, philo: {}, math: null, seen: new Set(store.get("sym.seen", [], true))};
 
 function startPlayer(name){
   P.name = name;
@@ -1497,6 +1497,7 @@ function onState(m){
   if (!m) { if (frozen) hideDrink(); return; } // the controller's game was cleared (Firebase)
   if (!acceptHost(m) || m.seq < P.seq) return;
   const prev = P.st; P.seq = m.seq; P.st = m; P.stAt = Date.now();
+  if (m.phase === "question" && m.round && !P.seen.has(m.round.rid)) { P.seen.add(m.round.rid); store.set("sym.seen", [...P.seen].slice(-50), true); }
   if (m.drink && m.drink.on) { if (!frozen || $("#drinkMsg").textContent !== (m.drink.msg || "")) showDrink(String(m.drink.msg || "").slice(0, 80), false); }
   else if (frozen) hideDrink();
   const key = keyOf(m);
@@ -1521,7 +1522,7 @@ function remNow(){
 function scoreboardHTML(){
   const rows = P.board && Array.isArray(P.board.scores) ? P.board.scores : [];
   if (!rows.length) return "";
-  return `<div class="card"><h3>Scoreboard</h3><ul class="list score-list">${rows.map((r, i) => `<li><span class="n"><span class="rank">${i + 1}.</span>${esc(r[1])}${r[0] === Net.cid ? ' <span class="muted">(you)</span>' : ""}</span><span>${r[2] | 0}</span></li>`).join("")}</ul></div>`;
+  return `<div class="card"><h3>All-time leaderboard</h3><ul class="list score-list">${rows.map((r, i) => `<li><span class="n"><span class="rank">${i + 1}.</span>${esc(r[1])}${r[0] === Net.cid ? ' <span class="muted">(you)</span>' : ""}</span><span>${r[2] | 0}</span></li>`).join("")}</ul></div>`;
 }
 const PIN_SVG = '<svg class="pin-ico" viewBox="0 0 60 84"><path d="M30 80 C30 80 6 48 6 28 A24 24 0 0 1 54 28 C54 48 30 80 30 80Z" fill="#d7263d" stroke="#000" stroke-width="5"/><circle cx="30" cy="28" r="10" fill="#fff" stroke="#000" stroke-width="4"/></svg>';
 
@@ -1545,6 +1546,10 @@ function renderPlayer(force){
     else if (r.g === "math") renderMath(app, head, r);
     else if (r.g === "philo") renderPhilo(app, head, r);
     playerTick();
+    return;
+  }
+  if (st.phase === "reveal" && !P.seen.has(r.rid)) {
+    app.innerHTML = `<div class="player-wrap">${head}<div class="waiting"><div class="big">Waiting for the controller to start a new game…</div></div></div>`;
     return;
   }
   if (st.phase === "reveal") renderPlayerReveal(app, head, r);
