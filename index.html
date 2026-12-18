@@ -868,12 +868,11 @@ function renderLanding(){
   const name = store.get("sym.name", "");
   $("#app").innerHTML = `
   <div class="landing">
-    <h1>Symposium</h1>
     </div>
     <div class="rule"></div>
     <div class="roles" style="grid-template-columns:1fr;max-width:520px;margin-left:auto;margin-right:auto">
       <div class="role">
-        <h2>Do you have what it takes?</h2>
+        <h2>So, you think you have what it takes?</h2>
         <label>Your name<input id="nameIn" type="text" maxlength="24" placeholder="e.g. McFeely" value="${esc(name)}"></label>
         <div class="actions"><button class="primary" id="joinBtn">Join the game</button></div>
       </div>
