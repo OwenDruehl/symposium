@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "state": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && newData.val().length < 20000"
+        },
+        "board": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && newData.val().length < 60000"
+        },
+        "subok": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && newData.val().length < 500"
+        },
+        "peers": {
+          "$cid": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['j', 't']) && newData.child('j').isString() && newData.child('j').val().length < 10000"
+          }
+        }
+      }
+    },
+    "additions": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['item', 'by', 'at']) && newData.child('by').isString() && newData.child('by').val().length <= 24 && newData.child('at').isNumber()"
+      }
+    }
+  }
+}
