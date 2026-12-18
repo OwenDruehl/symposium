@@ -304,6 +304,18 @@
 </div>
 
 <script>
+// Shows why the game didn't start (e.g. a typo in FIREBASE_CONFIG) instead of a blank page.
+window.addEventListener("error", function (e) {
+  var a = document.getElementById("app"), c = document.getElementById("conn");
+  if (c) c.textContent = "not started";
+  if (!a || a.querySelector(".host,.player-wrap,.roles")) return;
+  a.innerHTML = '<div class="landing" style="text-align:left"><h1>The game couldn’t start</h1><p class="err" id="bootErr"></p>' +
+    '<p>This is usually a typo in the <b>FIREBASE_CONFIG</b> block near the top of the script: every value needs "quotes" and a comma after it, ' +
+    'and only the values go inside the braces (not the words <code>const firebaseConfig =</code>).</p></div>';
+  document.getElementById("bootErr").textContent = String(e.message || e.error || "Unknown error") + (e.lineno ? " (line " + e.lineno + " of index.html)" : "");
+});
+</script>
+<script>
 "use strict";
 /* =====================================================================
    DATA
@@ -506,13 +518,7 @@ function mathProblems(op, diff, seed, n = 300){
    Leave apiKey empty to skip Firebase: the game then uses Claude's shared room when it runs
    as a Claude artifact, or syncs only tabs of one browser.
    ===================================================================== */
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-const firebaseConfig = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDkRcGTOLnpnmJobRgjnC4O4uNpW9p65iI",
   authDomain: "symposium-ff781.firebaseapp.com",
   databaseURL: "https://symposium-ff781-default-rtdb.firebaseio.com",
@@ -521,16 +527,24 @@ const firebaseConfig = {
   messagingSenderId: "1018870216033",
   appId: "1:1018870216033:web:c17bc4c47799b6c98bc120"
 };
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 // Separate parties can use separate rooms: add ?room=name to the page address (letters, digits, dashes).
 const ROOM = (new URLSearchParams(location.search).get("room") || "main").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) || "main";
 const FB = {on: false, db: null, api: null, uid: null, error: ""};
 async function initFirebase(){
   if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL) return false;
-  try {
+  if (window.claude && typeof window.claude.use === "function") return false; // running as a Claude artifact: use its own shared room
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("Firebase didn’t answer within 12 seconds")), 12000));
+  try { return await Promise.race([startFirebase(), timeout]); }
+  catch (e) {
+    FB.error = String(e && (e.code || e.message) || e);
+    console.warn("Firebase unavailable — falling back.", e);
+    toast("Firebase didn’t connect: " + FB.error, 9000);
+    return false;
+  }
+}
+async function startFirebase(){
+  {
     const [appM, dbM, authM] = await Promise.all([
       import(FIREBASE_SDK + "firebase-app.js"),
       import(FIREBASE_SDK + "firebase-database.js"),
@@ -541,10 +555,6 @@ async function initFirebase(){
     FB.uid = cred.user.uid;
     FB.db = dbM.getDatabase(app); FB.api = dbM; FB.on = true;
     return true;
-  } catch (e) {
-    FB.error = String(e && (e.code || e.message) || e);
-    console.warn("Firebase unavailable — falling back.", e);
-    return false;
   }
 }
 const fbRef = path => FB.api.ref(FB.db, path);
