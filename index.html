@@ -11,7 +11,7 @@
     --ink:#0b0b0b; --paper:#ffffff; --muted:#6b6b6b; --line:#d9d9d9;
     --cream:#f4e9cd; --pin:#d7263d; --gold:#ffd23f; --teal:#1b998b;
     --blue:#2e86ab; --purple:#6a2c91; --green:#2a9d8f;
-    --ff:#d7263d; --math:#2e86ab; --philo:#6a2c91;
+    --ff:#d7263d; --math:#2e86ab; --philo:#6a2c91; --add:#1b998b;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--paper);color:var(--ink);
@@ -47,6 +47,17 @@
   .ctl-key input::placeholder{color:transparent}
   .ctl-key input:focus{outline:none;border-bottom-color:var(--gold)}
   .ctl-key.wrong input{border-bottom-color:var(--pin);animation:shake .3s}
+  .hdr-btn{padding:.15em .8em;font-size:.85rem}
+  textarea{font-family:"Times New Roman",Times,serif;font-size:1rem;border:2px solid var(--ink);border-radius:10px;padding:.5em .7em;width:100%;resize:vertical;color:var(--ink)}
+  textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow-y:auto}
+  .modal[hidden]{display:none}
+  .modal-card{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:22px;max-width:620px;width:100%;box-shadow:8px 8px 0 var(--add)}
+  .modal-head{display:flex;justify-content:space-between;align-items:center}
+  .modal-card label{margin-top:12px}
+  .bank-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .bank-row:last-child{border-bottom:none}
+  .ok-msg{color:var(--teal);margin-top:8px;min-height:1.2em}
   .chip{display:inline-block;border:1.5px solid var(--ink);border-radius:999px;padding:.1em .7em;font-size:.82rem;white-space:nowrap}
 
   main{max-width:1180px;margin:0 auto;padding:22px 18px 120px}
@@ -63,13 +74,14 @@
   /* cards / layout */
   .card{border:1.5px solid var(--ink);border-radius:16px;padding:18px;background:#fff;margin-bottom:16px}
   .host{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
   .tab{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;text-align:left;background:#fff;color:var(--ink);border-radius:14px}
   .tab .t{font-size:1.1rem}
   .tab .s{font-size:.8rem;color:var(--muted)}
   .tab.active{color:#fff}
   .tab.active .s{color:rgba(255,255,255,.85)}
-  .tab.ff.active{background:var(--ff);border-color:var(--ff)}
+  .tab.geo.active{background:var(--ff);border-color:var(--ff)}
+  .tab.add.active{background:var(--add);border-color:var(--add)}
   .tab.math.active{background:var(--math);border-color:var(--math)}
   .tab.philo.active{background:var(--philo);border-color:var(--philo)}
   .tab:hover:not(.active){background:#f5f5f5;color:var(--ink)}
@@ -80,7 +92,7 @@
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
   .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
   .badge{color:#fff;border-radius:999px;padding:.15em .8em;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
-  .bg-ff{background:var(--ff)} .bg-math{background:var(--math)} .bg-philo{background:var(--philo)}
+  .bg-ff,.bg-geo{background:var(--ff)} .bg-add{background:var(--add)} .bg-math{background:var(--math)} .bg-philo{background:var(--philo)}
 
   .list{list-style:none;margin:0;padding:0}
   .list li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -111,6 +123,16 @@
   .sugg li:last-child{border-bottom:none}
   .sugg li:hover,.sugg li.hl{background:var(--ink);color:#fff}
   .pinned{font-size:1.6rem;margin:10px 0}
+  .pins{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;padding:0;list-style:none}
+  .pins li{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:.2em .4em .2em .8em}
+  .pins li button{border:none;padding:0 .35em;font-size:1rem;line-height:1;background:transparent}
+  .pins li button:hover{background:var(--ink);color:#fff}
+  .pin-count{font-size:1.1rem;margin-top:10px}
+  .pin-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .pin-row:last-child{border-bottom:none}
+  .pin-row.click{cursor:pointer}
+  .pin-row.click:hover{background:#f6f6f6}
+  .pin-row .who{color:var(--muted);font-size:.85rem}
   .err{color:var(--pin);font-size:.9rem;margin-top:6px;min-height:1.2em}
   .timer{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;margin:12px 0 4px;background:#fff}
   .timer > div{height:100%;background:var(--ink);transition:width .2s linear}
@@ -229,6 +251,7 @@
 <claude-header>
   <div class="brand">Symposium</div>
   <div class="hdr-right">
+    <button id="addBtn" class="small hdr-btn" type="button">Additions</button>
     <span id="roleChip" class="chip hidden"></span>
     <span id="conn"><span class="dot"></span><span>connecting…</span></span>
     <label id="ctlKey" class="ctl-key">Become Controller:
@@ -239,6 +262,21 @@
 
 <main id="app"></main>
 <div id="sbFloat"><button id="sbDrink" class="sb-drink">DRINK</button><button id="sbOpen" class="primary">◂ Controls</button></div>
+
+<!-- Additions: submit a new question to the shared bank -->
+<div id="addModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-labelledby="addH">
+    <div class="modal-head"><h2 id="addH" style="margin:0">Additions</h2><button class="small" id="addClose" type="button">Close</button></div>
+    <p class="muted" style="margin:6px 0 0">Submit a new question. The controller can play it under the <b>Additions</b> topic.</p>
+    <label>Question title<input id="addTitle" type="text" maxlength="120" placeholder="e.g. Planets in the Solar System"></label>
+    <label>Answers<textarea id="addText" rows="7" placeholder="Earth, Mars, Jupiter, Saturn, Venus, Mercury, Uranus, Neptune"></textarea></label>
+    <p class="note"><b>Separate each answer with a comma.</b> List the most obvious answers first and the most obscure last — the order sets how rare (and how valuable) each answer is. Use “/” for other accepted spellings, e.g. <i>USA / United States</i>.</p>
+    <label>Your name (optional)<input id="addBy" type="text" maxlength="24" placeholder="Anonymous"></label>
+    <div class="err" id="addErr"></div>
+    <div class="actions"><button class="primary" id="addSubmit" type="button">Submit question</button></div>
+    <div class="ok-msg" id="addOk"></div>
+  </div>
+</div>
 
 <!-- DRINK overlay (shown on every screen when the controller presses DRINK) -->
 <div id="drink" hidden aria-live="assertive">
@@ -289,7 +327,7 @@ const ALIASES = {
   "Siam":"Thailand","State of Palestine":"Palestine","Gaza":"Palestine"
 };
 
-// FarFlung prompts. Answers are ordered from most obvious (Common) to most obscure (Farflung) — tiers are this game's estimate.
+// Geography questions (Rare Finds). Answers are ordered from most obvious to most obscure — tiers are this game's estimate.
 const FF_PROMPTS = [
   {id:"ger", p:"Countries that border Germany", a:["France","Austria","Poland","Switzerland","Netherlands","Denmark","Belgium","Czechia","Luxembourg"]},
   {id:"chn", p:"Countries that share a land border with China", a:["Russia","India","Mongolia","North Korea","Vietnam","Pakistan","Nepal","Kazakhstan","Afghanistan","Myanmar","Laos","Bhutan","Kyrgyzstan","Tajikistan"]},
@@ -314,13 +352,21 @@ const FF_PROMPTS = [
   {id:"vvv", p:"Countries whose English short name contains the letter V", a:["Venezuela","Vietnam","Bolivia","Slovakia","Slovenia","Latvia","Moldova","Maldives","El Salvador","Bosnia and Herzegovina","Kosovo","Vanuatu","Tuvalu","Cabo Verde","Côte d'Ivoire","Vatican City","Saint Vincent and the Grenadines","Saint Kitts and Nevis"], n:"Spelled as in this game’s country list (e.g. Cabo Verde, Côte d'Ivoire)."}
 ];
 
+// RARE FINDS (Krillion-style): name as many answers as you can; rarer answers score more.
+// Used by the Geography topic (FF_PROMPTS above) and the Additions topic (submitted questions).
+const RF_MAX_ANSWERS = 40;  // most answers one player can send per question
+const RF_MAX_LEN = 40;      // longest single answer, in characters
+const RF_WRONG_PENALTY = 5; // points taken off for each answer that doesn't fit
+// Rarity tiers: an answer's tier comes from its position in the answer list (first = most obvious).
 const TIERS = [
-  {n:"Common",  km:20,  c:"#8d8d8d"},
-  {n:"Uncommon",km:40,  c:"#2a9d8f"},
-  {n:"Rare",    km:60,  c:"#2e86ab"},
-  {n:"Elusive", km:80,  c:"#6a2c91"},
-  {n:"Farflung",km:100, c:"#d7263d"}
+  {n:"Obvious",          pts:10,  c:"#8d8d8d"},
+  {n:"Common",           pts:15,  c:"#5f8f96"},
+  {n:"Solid",            pts:30,  c:"#2a9d8f"},
+  {n:"Rare",             pts:60,  c:"#2e86ab"},
+  {n:"Deep cut",         pts:85,  c:"#6a2c91"},
+  {n:"One in a million", pts:100, c:"#d7263d"}
 ];
+const TOP_TIER = TIERS.length - 1;
 
 // Western philosophy quotes — standard English renderings, with sources.
 const QUOTES = [
@@ -402,10 +448,26 @@ function suggestCountries(input, max = 6){
   const out = starts.concat(contains.filter(c => !starts.includes(c)));
   return out.slice(0, max);
 }
-function tierIndex(prompt, country){
-  const i = prompt.a.indexOf(country); if (i < 0) return -1;
-  const n = prompt.a.length; return n === 1 ? 4 : Math.round(i * 4 / (n - 1));
+function tierIndex(prompt, answer){
+  const i = prompt.a.indexOf(answer); if (i < 0) return -1;
+  const n = prompt.a.length; return n === 1 ? TOP_TIER : Math.round(i * TOP_TIER / (n - 1));
 }
+// ---- answer matching for Rare Finds ----
+function ansKey(s){ return norm(s).replace(/^(a|an) /, ""); }
+function singular(k){ return k.length > 3 && k.endsWith("s") ? k.slice(0, -1) : k; }
+// A playable question: {src, id, p (title), a (answers, most obvious first), idx (key -> answer), n (note)}
+function buildPrompt(src, id, title, entries, note){
+  const a = [], idx = new Map();
+  entries.forEach(e => {
+    const alts = String(e).split("/").map(x => x.trim()).filter(Boolean);
+    if (!alts.length || a.includes(alts[0])) return;
+    const canon = alts[0]; a.push(canon);
+    alts.forEach(x => { const k = ansKey(x); if (!k) return; if (!idx.has(k)) idx.set(k, canon); const s1 = singular(k); if (!idx.has(s1)) idx.set(s1, canon); });
+  });
+  if (src === "geo") for (const [k, c] of COUNTRY_INDEX) if (a.includes(c) && !idx.has(k)) idx.set(k, c); // USA → United States, etc.
+  return {src, id, p: title, a, idx, n: note || ""};
+}
+function matchAnswer(pr, text){ const k = ansKey(text); if (!k) return null; return pr.idx.get(k) || pr.idx.get(singular(k)) || null; }
 const tierChip = ti => ti < 0 ? '<span class="tier" style="background:#000">Invalid</span>' : `<span class="tier" style="background:${TIERS[ti].c}">${TIERS[ti].n}</span>`;
 
 // Seeded PRNG (identical problem sequence on every screen)
@@ -530,6 +592,126 @@ function updateConn(){
 }
 
 /* =====================================================================
+   ADDITIONS BANK — submitted questions, stored as arrays: [title, answer1, answer2, ...]
+   In the artifact: shared database, one document per question at additions/<id>
+     { item: ["Title", "Answer 1", ...], by: "Name", at: <ms> }
+   Without the database (file opened on its own): this browser's localStorage, key "sym.additions".
+   ===================================================================== */
+const Bank = {
+  db: null, recs: new Map(), listeners: [], shared: false,
+  init(){
+    (store.get("sym.additions", []) || []).forEach(r => this._put(r, "local"));
+    if (window.claude && typeof window.claude.use === "function") {
+      window.claude.use("db").then(db => {
+        if (!db) return;
+        this.db = db;
+        try {
+          db.collection("additions").onSnapshot(snap => {
+            this.shared = true;
+            snap.docChanges().forEach(ch => {
+              if (ch.type === "removed") { const r = this.recs.get(ch.doc.id); if (r && r.src === "db") this.recs.delete(ch.doc.id); }
+              else { const d = ch.doc.data(); if (d) this._put(Object.assign({}, d, {id: ch.doc.id}), "db"); }
+            });
+            this._changed();
+          }, () => { this.shared = false; this._changed(); });
+        } catch (e) {}
+      }).catch(() => {});
+    }
+  },
+  _valid(r){ return r && typeof r.id === "string" && Array.isArray(r.item) && r.item.length >= 3 && r.item.every(x => typeof x === "string"); },
+  _put(r, src){
+    if (!this._valid(r)) return;
+    this.recs.set(r.id, {id: r.id, item: r.item.slice(0, 201).map(x => String(x).slice(0, 120)), by: String(r.by || "Anonymous").slice(0, 24), at: +r.at || 0, src});
+  },
+  _saveLocal(){ store.set("sym.additions", [...this.recs.values()].filter(r => r.src === "local").map(({id, item, by, at}) => ({id, item, by, at}))); },
+  _changed(){ this.listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } }); },
+  list(){ return [...this.recs.values()].sort((a, b) => b.at - a.at); },
+  get(id){ return this.recs.get(id) || null; },
+  newId(){ return Date.now().toString(36) + uid(); },
+  async add(item, by, id){
+    id = id || this.newId();
+    if (this.recs.has(id)) return "dup";
+    const rec = {item, by: by || "Anonymous", at: Date.now()};
+    if (this.db) {
+      try { await this.db.doc("additions/" + id).set(rec); this._put(Object.assign({id}, rec), "db"); this._changed(); return "shared"; }
+      catch (e) { /* e.g. a Viewer can't write shared data — keep it on this device */ }
+    }
+    this._put(Object.assign({id}, rec), "local"); this._saveLocal(); this._changed(); return "local";
+  },
+  async remove(id){
+    const r = this.recs.get(id); if (!r) return;
+    if (r.src === "db" && this.db) { try { await this.db.doc("additions/" + id).delete(); } catch (e) { toast("Couldn’t delete that one — you may not have permission."); return; } }
+    this.recs.delete(id); this._saveLocal(); this._changed();
+  },
+  exportArray(){ return this.list().map(r => r.item); },
+  async importArray(arr){
+    let n = 0;
+    for (const it of arr) {
+      if (!Array.isArray(it) || !it.every(x => typeof x === "string")) continue;
+      const {t, answers} = parseSubmission(it[0] || "", it.slice(1).join(","));
+      if (!t || answers.length < 2) continue;
+      await this.add([t, ...answers], "Import"); n++;
+    }
+    return n;
+  }
+};
+// Title + comma-separated answers → {t, answers}. Newlines also separate; duplicates are dropped.
+function parseSubmission(title, text){
+  const t = String(title).replace(/\s+/g, " ").trim().slice(0, 120);
+  const seen = new Set(), answers = [];
+  String(text).split(/[,\n]/).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean).forEach(x => {
+    const k = ansKey(x.split("/")[0]);
+    if (k && !seen.has(k)) { seen.add(k); answers.push(x.slice(0, 120)); }
+  });
+  return {t, answers: answers.slice(0, 200)};
+}
+function additionPrompts(){ return Bank.list().map(r => buildPrompt("add", "add:" + r.id, r.item[0], r.item.slice(1), `Submitted by ${r.by}`)); }
+function geoPrompts(){ return FF_PROMPTS.map(p => buildPrompt("geo", p.id, p.p, p.a, p.n)); }
+function rfPrompts(kind){ return kind === "geo" ? geoPrompts() : additionPrompts(); }
+
+// The Additions form (anyone can open it from the header)
+function openAdditions(){
+  $("#addErr").textContent = ""; $("#addOk").textContent = "";
+  if (!$("#addBy").value) $("#addBy").value = P.name || H.playing || "";
+  $("#addModal").hidden = false; $("#addTitle").focus();
+}
+async function submitAddition(){
+  const btn = $("#addSubmit"), err = $("#addErr"), ok = $("#addOk");
+  err.textContent = ""; ok.textContent = "";
+  const {t, answers} = parseSubmission($("#addTitle").value, $("#addText").value);
+  if (!t) { err.textContent = "Give the question a title."; return; }
+  if (answers.length < 2) { err.textContent = "Add at least two answers, separated by commas."; return; }
+  const by = $("#addBy").value.trim().slice(0, 24) || "Anonymous";
+  const item = [t, ...answers], id = Bank.newId();
+  btn.disabled = true;
+  const where = await Bank.add(item, by, id);
+  btn.disabled = false;
+  if (where === "shared") ok.textContent = `Saved “${t}” with ${answers.length} answers to the shared bank.`;
+  else if (store.get("sym.role", null, true) === "host") ok.textContent = `Saved “${t}” with ${answers.length} answers on this device.`;
+  else {
+    // this device can't write the shared bank: hand it to the controller's screen too
+    const sub = {id, by, item};
+    if (JSON.stringify(sub).length <= 2400) { Net.presence({sub}); ok.textContent = `Saved “${t}” (${answers.length} answers). It will reach the controller’s list while their screen is open.`; }
+    else ok.textContent = `Saved “${t}” on this device only — it’s too long to send to the controller from here.`;
+  }
+  $("#addTitle").value = ""; $("#addText").value = "";
+}
+// Controller side: collect submissions that players' screens hand over
+const relayBusy = new Set();
+function collectRelayedSubmissions(){
+  for (const [, e] of Net.peers) {
+    const sub = e.p && e.p.sub;
+    if (!sub || typeof sub.id !== "string" || !/^[a-z0-9]{6,40}$/.test(sub.id) || !Array.isArray(sub.item)) continue;
+    if (Bank.get(sub.id)) { Net.emit("subok", {id: sub.id}); continue; }
+    if (relayBusy.has(sub.id)) continue;
+    const {t, answers} = parseSubmission(String(sub.item[0] || ""), sub.item.slice(1).map(String).join(","));
+    if (!t || answers.length < 2) continue;
+    relayBusy.add(sub.id);
+    Bank.add([t, ...answers], String(sub.by || "Anonymous").slice(0, 24), sub.id).then(() => { relayBusy.delete(sub.id); Net.emit("subok", {id: sub.id}); });
+  }
+}
+
+/* =====================================================================
    DRINK OVERLAY (shared by host + players)
    ===================================================================== */
 (function buildTapes(){
@@ -584,12 +766,13 @@ function renderLanding(){
    ===================================================================== */
 const H = {
   epoch: uid(), t0: Date.now(), seq: 0,
-  tab: "ff", phase: "lobby", round: null, secret: null, rid: null,
+  tab: "geo", phase: "lobby", round: null, secret: null, rid: null,
   timer: {dur: 0, start: 0, paused: 0, pauseStart: 0},
   drink: {on: false, msg: "", id: 0}, drinkTimer: null, autoRevealTimer: null,
   scores: {}, history: {}, overrides: {}, reveal: null, used: [],
   cfg: {
-    ff: {pid: FF_PROMPTS[0].id, dur: 30, showKey: false},
+    geo: {pid: FF_PROMPTS[0].id, dur: 45, showKey: false},
+    add: {pid: "", dur: 45, showKey: false},
     math: {op: "+", diff: "easy", dur: 60},
     philo: {count: 5, dur: 60, set: null},
     autoReveal: true
@@ -598,7 +781,7 @@ const H = {
 function hostSave(){ store.set("sym.host", {scores: H.scores, history: H.history, used: H.used, cfg: H.cfg}); }
 function hostLoad(){
   const s = store.get("sym.host", null);
-  if (s) { H.scores = s.scores || {}; H.history = s.history || {}; H.used = s.used || []; if (s.cfg) Object.assign(H.cfg, s.cfg); }
+  if (s) { H.scores = s.scores || {}; H.history = s.history || {}; H.used = s.used || []; if (s.cfg) ["geo", "add", "math", "philo", "autoReveal"].forEach(k => { if (s.cfg[k] !== undefined) H.cfg[k] = s.cfg[k]; }); }
   if (!H.cfg.philo.set) H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
 }
 function remaining(){
@@ -611,7 +794,12 @@ function scoreRows(){ return Object.entries(H.scores).map(([cid, s]) => [cid, s.
 function stateMsg(){ return {epoch: H.epoch, t0: H.t0, seq: H.seq, phase: H.phase, round: H.round, rem: remaining(), paused: H.drink.on, drink: {on: H.drink.on, msg: H.drink.msg, id: H.drink.id}}; }
 function boardMsg(){
   let b = {epoch: H.epoch, t0: H.t0, seq: H.seq, scores: scoreRows().slice(0, 40), reveal: H.reveal};
-  if (JSON.stringify(b).length > 3900 && b.reveal && b.reveal.key) b = Object.assign({}, b, {reveal: Object.assign({}, b.reveal, {key: b.reveal.key.map(k => [k[0], ""])})});
+  if (JSON.stringify(b).length > 3900 && b.reveal && b.reveal.g === "philo") b = Object.assign({}, b, {reveal: Object.assign({}, b.reveal, {key: b.reveal.key.map(k => [k[0], ""])})});
+  if (JSON.stringify(b).length > 3900 && b.reveal && b.reveal.g === "rf") {
+    const rv = Object.assign({}, b.reveal, {note: "", key: b.reveal.key.filter(k => k[2].length)});
+    b = Object.assign({}, b, {reveal: rv});
+    while (JSON.stringify(b).length > 3900 && rv.wrong.length) rv.wrong = rv.wrong.slice(0, Math.floor(rv.wrong.length * 0.7));
+  }
   if (JSON.stringify(b).length > 3900) b.scores = b.scores.slice(0, 15);
   return b;
 }
@@ -636,7 +824,8 @@ function startHost(){
   H.playing = store.get("sym.hostplay", null, true);
   Net.presence(H.playing ? {cid: Net.cid, role: "player", host: true, name: H.playing} : {cid: Net.cid, role: "host"});
   if (H.playing) P.name = H.playing;
-  Net.peerListeners.push(() => { renderHostPlayers(); renderLive(); });
+  Net.peerListeners.push(() => { renderHostPlayers(); renderLive(); collectRelayedSubmissions(); });
+  Bank.listeners.push(() => { if (H.phase === "lobby" && H.tab === "add" && !($("#stage") && $("#stage").contains(document.activeElement))) renderStage(); });
   Net.joinListeners.push(() => { sendState(); sendBoard(); });
   $("#releaseBtn").onclick = hostRelease;
   $("#sbOpen").onclick = () => document.body.classList.remove("sb-collapsed");
@@ -671,9 +860,10 @@ function hostPanelHTML(){
     <section>
       ${H.playing ? "" : signIn}
       <div class="tabs">
-        <button class="tab ff" data-tab="ff"><div class="t">FarFlung</div><div class="s">Rarest country wins</div></button>
-        <button class="tab math" data-tab="math"><div class="t">Math Sprint</div><div class="s">Speed arithmetic race</div></button>
-        <button class="tab philo" data-tab="philo"><div class="t">Philosopher Match</div><div class="s">Who said it?</div></button>
+        <button class="tab geo" data-tab="geo"><div class="t">Geography</div><div class="s">Name as many as you can</div></button>
+        <button class="tab math" data-tab="math"><div class="t">Math</div><div class="s">Speed arithmetic race</div></button>
+        <button class="tab philo" data-tab="philo"><div class="t">Philosophy</div><div class="s">Who said it?</div></button>
+        <button class="tab add" data-tab="add"><div class="t">Additions</div><div class="s">Submitted questions</div></button>
       </div>
       <div class="card" id="stage"></div>
     </section>
@@ -763,19 +953,19 @@ function hostNewGame(){
 }
 // Play again: deal a fresh question of the same game and start it immediately
 function hostPlayAgain(){
-  const g = H.round ? H.round.g : H.tab;
+  const g = H.round ? (H.round.tab || H.round.g) : H.tab;
   H.tab = g;
-  if (g === "ff") {
-    const cur = H.secret && H.secret.pid;
-    let pool = FF_PROMPTS.filter(p => !H.used.includes(p.id) && p.id !== cur);
-    if (!pool.length) { H.used = cur ? [cur] : []; pool = FF_PROMPTS.filter(p => p.id !== cur); }
-    H.cfg.ff.pid = pool[Math.floor(Math.random() * pool.length)].id;
+  if (g === "geo" || g === "add") {
+    const list = rfPrompts(g); if (!list.length) { toast("No questions in this topic yet."); return; }
+    const cur = H.secret && H.secret.prompt && H.secret.prompt.id;
+    let pool = list.filter(p => !H.used.includes(p.id) && p.id !== cur);
+    if (!pool.length) { H.used = H.used.filter(id => !list.some(p => p.id === id)); pool = list.filter(p => p.id !== cur); if (!pool.length) pool = list; }
+    H.cfg[g].pid = pool[Math.floor(Math.random() * pool.length)].id;
   } else if (g === "philo") {
     H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
   }
   hostStartRound();
 }
-
 function hostDrink(msg, autoSec){
   H.drink = {on: true, msg, id: H.drink.id + 1};
   if (H.phase === "question" && H.timer.dur && !H.timer.pauseStart) H.timer.pauseStart = Date.now();
@@ -806,30 +996,15 @@ function selectOpts(list, val){ return list.map(([v, t]) => `<option value="${es
 const TIMER_OPTS = [[0, "No timer"], [15, "15 seconds"], [20, "20 seconds"], [30, "30 seconds"], [45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"]];
 
 function renderStage(){
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === (H.round ? H.round.g : H.tab)));
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === (H.round ? (H.round.tab || H.round.g) : H.tab)));
   const st = $("#stage");
   if (H.phase === "question") return renderLiveStage();
   if (H.phase === "reveal") return renderRevealStage();
   // ---- setup ----
   const auto = `<label style="text-transform:none;letter-spacing:0;color:var(--ink);margin-top:12px"><input type="checkbox" id="autoRev" ${H.cfg.autoReveal ? "checked" : ""}> Reveal automatically when the timer runs out</label>`;
-  if (H.tab === "ff") {
-    const c = H.cfg.ff, pr = FF_PROMPTS.find(p => p.id === c.pid) || FF_PROMPTS[0];
-    st.innerHTML = `
-      <div class="stage-head"><span class="badge bg-ff">FarFlung</span><span class="muted">Pin a country that fits — the rarer the pick, the further you go.</span></div>
-      <div class="row">
-        <label style="flex:3">Prompt<select id="ffPrompt">${selectOpts(FF_PROMPTS.map(p => [p.id, (H.used.includes(p.id) ? "✓ " : "") + p.p]), c.pid)}</select></label>
-        <label>Timer<select id="ffDur">${selectOpts(TIMER_OPTS, c.dur)}</select></label>
-      </div>
-      <div class="actions"><button class="small" id="ffRandom">Random unused prompt</button>
-        ${H.playing ? '<span class="muted" style="align-self:center">Answer key hidden — you’re playing</span>' : `<button class="small" id="ffKey">${c.showKey ? "Hide" : "Show"} answer key (${pr.a.length})</button>`}</div>
-      ${c.showKey && !H.playing ? `<ul class="answer-key">${pr.a.map(x => `<li><span>${esc(x)}</span>${tierChip(tierIndex(pr, x))}</li>`).join("")}</ul>${pr.n ? `<div class="note">${esc(pr.n)}</div>` : ""}` : ""}
-      <p class="note">Scoring: Common 20 km · Uncommon 40 · Rare 60 · Elusive 80 · Farflung 100. If several players pin the same country, they split its distance. Invalid pins score 0.</p>
-      ${auto}
-      <div class="actions"><button class="primary" id="go">Send to every screen →</button></div>`;
-    $("#ffPrompt").onchange = e => { c.pid = e.target.value; renderStage(); };
-    $("#ffDur").onchange = e => { c.dur = +e.target.value; };
-    $("#ffRandom").onclick = () => { const pool = FF_PROMPTS.filter(p => !H.used.includes(p.id) && p.id !== c.pid); const src = pool.length ? pool : FF_PROMPTS; c.pid = src[Math.floor(Math.random() * src.length)].id; renderStage(); };
-    if ($("#ffKey")) $("#ffKey").onclick = () => { c.showKey = !c.showKey; renderStage(); };
+  if (H.tab === "geo" || H.tab === "add") {
+    renderRFSetup(st, H.tab, auto);
+    return;
   } else if (H.tab === "math") {
     const c = H.cfg.math, preview = mathProblems(c.op, c.diff, 12345, 4);
     st.innerHTML = `
@@ -866,19 +1041,82 @@ function renderStage(){
   $("#go").onclick = hostStartRound;
 }
 
+const TOPIC_NAME = {geo: "Geography", math: "Math", philo: "Philosophy", add: "Additions"};
+function rfScoringNote(){ return `Name as many answers as you can before time runs out. Each correct answer scores by rarity — ${TIERS.map(t => `${t.n} ${t.pts}`).join(" · ")} — split between everyone who gave it. Each wrong answer costs ${RF_WRONG_PENALTY} pts (a round never goes below 0).`; }
+function renderRFSetup(st, kind, auto){
+  const c = H.cfg[kind], list = rfPrompts(kind);
+  if (!list.some(p => p.id === c.pid)) c.pid = list.length ? list[0].id : "";
+  const pr = list.find(p => p.id === c.pid);
+  const head = `<div class="stage-head"><span class="badge bg-${kind}">${TOPIC_NAME[kind]}</span><span class="muted">Rare Finds — the rarer the answer, the more it scores.</span></div>`;
+  const store_note = kind === "add" ? `<p class="note">${Bank.shared ? "Additions are saved in this artifact’s shared question bank." : "Additions are saved in this browser only (no shared database here). Use Export / Import below to move them."}</p>` : "";
+  let body;
+  if (!pr) {
+    body = `<p>No additions yet. Anyone can add a question with the <b>Additions</b> button at the top of the page.</p>`;
+  } else {
+    body = `
+      <div class="row">
+        <label style="flex:3">Question<select id="rfPrompt">${selectOpts(list.map(p => [p.id, (H.used.includes(p.id) ? "✓ " : "") + p.p + ` (${p.a.length})`]), c.pid)}</select></label>
+        <label>Timer<select id="rfDur">${selectOpts(TIMER_OPTS, c.dur)}</select></label>
+      </div>
+      <div class="actions"><button class="small" id="rfRandom">Random unused question</button>
+        ${H.playing ? '<span class="muted" style="align-self:center">Answer key hidden — you’re playing</span>' : `<button class="small" id="rfKey">${c.showKey ? "Hide" : "Show"} answer key (${pr.a.length})</button>`}</div>
+      ${c.showKey && !H.playing ? `<ul class="answer-key">${pr.a.map(x => `<li><span>${esc(x)}</span>${tierChip(tierIndex(pr, x))}</li>`).join("")}</ul>${pr.n ? `<div class="note">${esc(pr.n)}</div>` : ""}` : ""}
+      <p class="note">${esc(rfScoringNote())}</p>
+      ${auto}
+      <div class="actions"><button class="primary" id="go">Send to every screen →</button></div>`;
+  }
+  const manage = kind !== "add" ? "" : `
+    <details style="margin-top:18px" ${list.length ? "" : "open"}><summary><b>Manage additions</b> <span class="muted">(${list.length})</span></summary>
+      ${store_note}
+      <div>${Bank.list().map(r => `<div class="bank-row"><span>${esc(r.item[0])} <span class="muted">· ${r.item.length - 1} answers · ${esc(r.by)}${r.src === "local" ? " · this browser" : ""}</span></span><button class="small" data-del="${esc(r.id)}">Delete</button></div>`).join("") || '<p class="muted">Nothing submitted yet.</p>'}</div>
+      <div class="actions"><button class="small" id="bankCopy">Copy JSON</button><button class="small" id="bankDownload">Download additions.json</button></div>
+      <label style="margin-top:12px">Import JSON (an array of arrays: [["Title","Answer 1","Answer 2"], …])<textarea id="bankImport" rows="3" placeholder='[["Planets in the Solar System","Earth","Mars","Jupiter"]]'></textarea></label>
+      <div class="actions"><button class="small" id="bankImportBtn">Import</button></div>
+    </details>`;
+  st.innerHTML = head + body + manage;
+  if (pr) {
+    $("#rfPrompt").onchange = e => { c.pid = e.target.value; renderStage(); };
+    $("#rfDur").onchange = e => { c.dur = +e.target.value; };
+    $("#rfRandom").onclick = () => { const pool = list.filter(p => !H.used.includes(p.id) && p.id !== c.pid); const src = pool.length ? pool : list; c.pid = src[Math.floor(Math.random() * src.length)].id; renderStage(); };
+    if ($("#rfKey")) $("#rfKey").onclick = () => { c.showKey = !c.showKey; renderStage(); };
+    const ar = $("#autoRev"); if (ar) ar.onchange = e => { H.cfg.autoReveal = e.target.checked; };
+    $("#go").onclick = hostStartRound;
+  }
+  if (kind === "add") {
+    st.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      const r = Bank.get(b.dataset.del); if (!r) return;
+      if (confirm(`Delete “${r.item[0]}” from the additions? This can’t be undone.`)) Bank.remove(r.id);
+    });
+    const json = () => JSON.stringify(Bank.exportArray(), null, 2);
+    $("#bankCopy").onclick = async () => { try { await navigator.clipboard.writeText(json()); toast("Copied the additions as JSON."); } catch (e) { $("#bankImport").value = json(); $("#bankImport").select(); toast("Couldn’t copy automatically — the JSON is in the box below; copy it from there."); } };
+    $("#bankDownload").onclick = async () => {
+      const data = json();
+      try { const d = window.claude && window.claude.use ? await window.claude.use("downloads") : null; if (d) { await d.save({filename: "additions.json", data}); return; } } catch (e) {}
+      try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: "application/json"})); a.download = "additions.json"; document.body.appendChild(a); a.click(); a.remove(); }
+      catch (e) { toast("Download isn’t available here — use Copy JSON instead."); }
+    };
+    $("#bankImportBtn").onclick = async () => {
+      let arr; try { arr = JSON.parse($("#bankImport").value); } catch (e) { toast("That isn’t valid JSON."); return; }
+      if (!Array.isArray(arr)) { toast("Expected an array of arrays."); return; }
+      const n = await Bank.importArray(arr); toast(`Imported ${n} question${n === 1 ? "" : "s"}.`);
+    };
+  }
+}
+
 function hostStartRound(){
   const rid = uid().slice(0, 6);
   let dur = 0;
-  if (H.tab === "ff") {
-    const pr = FF_PROMPTS.find(p => p.id === H.cfg.ff.pid);
-    H.round = {g: "ff", rid, prompt: pr.p}; H.secret = {pid: pr.id}; dur = H.cfg.ff.dur;
+  if (H.tab === "geo" || H.tab === "add") {
+    const list = rfPrompts(H.tab), c = H.cfg[H.tab], pr = list.find(p => p.id === c.pid) || list[0];
+    if (!pr) { toast("No questions in this topic yet."); return; }
+    H.round = {g: "rf", tab: H.tab, rid, prompt: pr.p, geo: H.tab === "geo"}; H.secret = {prompt: pr}; dur = c.dur;
     if (!H.used.includes(pr.id)) H.used.push(pr.id);
   } else if (H.tab === "math") {
     const c = H.cfg.math, seed = Math.floor(Math.random() * 2147483647);
-    H.round = {g: "math", rid, op: c.op, diff: c.diff, seed}; H.secret = {}; dur = c.dur;
+    H.round = {g: "math", tab: "math", rid, op: c.op, diff: c.diff, seed}; H.secret = {}; dur = c.dur;
   } else {
     const c = H.cfg.philo, set = c.set;
-    H.round = {g: "philo", rid, quotes: set.map(i => QUOTES[i].q), names: shuffle(set.map(i => QUOTES[i].w))};
+    H.round = {g: "philo", tab: "philo", rid, quotes: set.map(i => QUOTES[i].q), names: shuffle(set.map(i => QUOTES[i].w))};
     H.secret = {set}; dur = c.dur;
   }
   H.round.dur = dur;
@@ -890,10 +1128,10 @@ function hostStartRound(){
 
 function renderLiveStage(){
   const r = H.round, st = $("#stage");
-  const badge = {ff: '<span class="badge bg-ff">FarFlung</span>', math: '<span class="badge bg-math">Math Sprint</span>', philo: '<span class="badge bg-philo">Philosopher Match</span>'}[r.g];
+  const badge = `<span class="badge bg-${r.tab || r.g}">${TOPIC_NAME[r.tab] || ""}</span>`;
   let body = "";
-  if (r.g === "ff") {
-    const pr = FF_PROMPTS.find(p => p.id === H.secret.pid);
+  if (r.g === "rf") {
+    const pr = H.secret.prompt;
     body = `<div class="big-q">${esc(r.prompt)}</div>
       ${H.playing ? "" : `<details><summary class="muted">Answer key (${pr.a.length})</summary><ul class="answer-key">${pr.a.map(x => `<li><span>${esc(x)}</span>${tierChip(tierIndex(pr, x))}</li>`).join("")}</ul>${pr.n ? `<div class="note">${esc(pr.n)}</div>` : ""}</details>`}`;
   } else if (r.g === "math") {
@@ -920,9 +1158,10 @@ function renderLive(){
   const r = H.round, ps = allPlayers();
   if (!ps.length) { el.innerHTML = '<p class="muted">Nobody has joined yet.</p>'; return; }
   const cur = p => p.ans && p.ans.rid === r.rid ? p.ans : null;
-  if (r.g === "ff") {
-    const done = ps.filter(cur).length;
-    el.innerHTML = `<p>${done} of ${ps.length} pinned</p><ul class="list">${ps.map(p => `<li><span>${esc(p.name)}</span><span>${cur(p) ? "📍 pinned" : '<span class="muted">thinking…</span>'}</span></li>`).join("")}</ul>`;
+  if (r.g === "rf") {
+    const n = p => { const a = cur(p); return a && Array.isArray(a.cs) ? a.cs.length : 0; };
+    const rows = ps.slice().sort((x, y) => n(y) - n(x));
+    el.innerHTML = `<ul class="list">${rows.map(p => `<li><span>${esc(p.name)}</span><span>${n(p) ? `✍︎ ${n(p)} answers` : '<span class="muted">thinking…</span>'}</span></li>`).join("")}</ul>`;
   } else if (r.g === "math") {
     const rows = ps.map(p => ({p, a: cur(p) || {ok: 0, bad: 0}})).sort((x, y) => (y.a.ok | 0) - (x.a.ok | 0));
     el.innerHTML = `<ul class="list">${rows.map(({p, a}) => `<li><span>${esc(p.name)}</span><span><span class="ok">✓ ${a.ok | 0}</span> &nbsp; <span class="bad">✗ ${a.bad | 0}</span></span></li>`).join("")}</ul>`;
@@ -945,19 +1184,33 @@ function hostReveal(){
 
 function computeReveal(){
   const r = H.round, rid = r.rid, answers = H.secret.answers || [], pts = {};
-  if (r.g === "ff") {
-    const pr = FF_PROMPTS.find(p => p.id === H.secret.pid), ov = H.overrides[rid] || {};
-    const valid = c => c && (ov[c] === true || (pr.a.includes(c) && ov[c] !== false));
+  if (r.g === "rf") {
+    // Overrides set by the controller: ov["x:"+answer] rejects a listed answer; ov["a:"+key] accepts an unlisted one.
+    const pr = H.secret.prompt, ov = H.overrides[rid] || {};
+    const resolve = t => { const c = matchAnswer(pr, t); if (c) return ov["x:" + c] ? null : c; const k = ansKey(t); return k && ov["a:" + k] ? ov["a:" + k] : null; };
+    const tierOf = c => { const t = tierIndex(pr, c); return t < 0 ? TOP_TIER : t; }; // accepted but unlisted → top tier
+    const list = answers.map(a => {
+      const raw = (Array.isArray(a.ans.cs) ? a.ans.cs : []).filter(x => typeof x === "string").map(x => x.trim().slice(0, RF_MAX_LEN)).filter(Boolean).slice(0, RF_MAX_ANSWERS);
+      const ok = new Set(), bad = new Map();
+      raw.forEach(t => { const c = resolve(t); if (c) ok.add(c); else { const k = ansKey(t); if (k && !bad.has(k)) bad.set(k, t); } });
+      return {cid: a.cid, name: a.name, ok: [...ok], bad};
+    });
     const counts = {};
-    answers.forEach(a => { const c = a.ans.c; if (valid(c)) counts[c] = (counts[c] || 0) + 1; });
-    const picks = answers.map(a => {
-      const c = typeof a.ans.c === "string" ? a.ans.c : null, ok = valid(c);
-      let ti = ok ? tierIndex(pr, c) : -1; if (ok && ti < 0) ti = 4; // accepted by controller but not in key → Farflung
-      const k = ok ? counts[c] : 0, km = ok ? Math.round(TIERS[ti].km / k) : 0;
-      pts[a.cid] = km;
-      return [a.cid, a.name, c, ok ? 1 : 0, ti, k, km];
-    }).sort((x, y) => y[6] - x[6]);
-    H.reveal = {g: "ff", rid, prompt: r.prompt, picks, key: pr.a.map(c => [c, tierIndex(pr, c)]), note: pr.n || ""};
+    list.forEach(a => a.ok.forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
+    const players = list.map(a => {
+      let gross = 0; a.ok.forEach(c => { gross += Math.round(TIERS[tierOf(c)].pts / counts[c]); });
+      const total = Math.max(0, gross - a.bad.size * RF_WRONG_PENALTY);
+      pts[a.cid] = total;
+      return {a, row: [a.cid, a.name, total, a.ok.length, a.bad.size]};
+    }).sort((x, y) => y.row[2] - x.row[2]);
+    const idx = {}; players.forEach((p, i) => idx[p.a.cid] = i);
+    const who = c => list.filter(a => a.ok.includes(c)).map(a => idx[a.cid]);
+    const key = pr.a.filter(c => !ov["x:" + c]).map(c => [c, tierOf(c), who(c), ""]);
+    Object.keys(counts).filter(c => !pr.a.includes(c)).forEach(c => key.push([c, TOP_TIER, who(c), ansKey(c)]));
+    const wrongMap = new Map();
+    list.forEach(a => a.bad.forEach((t, k) => { if (!wrongMap.has(k)) wrongMap.set(k, {t, who: []}); wrongMap.get(k).who.push(idx[a.cid]); }));
+    const wrong = [...wrongMap.entries()].sort((x, y) => y[1].who.length - x[1].who.length).slice(0, 80).map(([k, v]) => [v.t, v.who, k]);
+    H.reveal = {g: "rf", tab: r.tab, rid, prompt: r.prompt, players: players.map(p => p.row), key, wrong, pen: RF_WRONG_PENALTY, note: pr.n || ""};
   } else if (r.g === "math") {
     const rows = answers.map(a => { const ok = Math.max(0, a.ans.ok | 0), bad = Math.max(0, a.ans.bad | 0); pts[a.cid] = ok * 10; return [a.cid, a.name, ok, bad, ok * 10]; })
       .sort((x, y) => y[2] - x[2] || x[3] - y[3]);
@@ -983,14 +1236,19 @@ function computeReveal(){
 function renderRevealStage(){
   const R = H.reveal, st = $("#stage");
   let body = "";
-  if (R.g === "ff") {
-    body = `<div class="stage-head"><span class="badge bg-ff">FarFlung · results</span></div>
+  if (R.g === "rf") {
+    const nm = i => R.players[i] ? R.players[i][1] : "?";
+    body = `<div class="stage-head"><span class="badge bg-${R.tab}">${TOPIC_NAME[R.tab]} · results</span></div>
       <div class="big-q">${esc(R.prompt)}</div>
-      <table class="results-table"><tr><th>Player</th><th>Pin</th><th>Tier</th><th>Shared</th><th>km</th></tr>
-      ${R.picks.map(p => `<tr class="click" data-c="${esc(p[2] || "")}" title="Click to toggle valid / invalid"><td>${esc(p[1])}</td><td>${esc(p[2] || "—")}</td><td>${tierChip(p[3] ? p[4] : -1)}</td><td>${p[5] > 1 ? "×" + p[5] : ""}</td><td>${p[6]}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No pins this round.</td></tr>'}
+      <table class="results-table"><tr><th>#</th><th>Player</th><th>Correct</th><th>Wrong</th><th>Pts</th></tr>
+      ${R.players.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p[1])}</td><td class="ok">${p[3]}</td><td class="bad">${p[4]}</td><td>${p[2]}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No answers this round.</td></tr>'}
       </table>
-      <p class="note">Click a row to accept or reject that country (e.g. a disputed answer). Scores update on every screen.</p>
-      <details><summary class="muted">Full answer key</summary><ul class="answer-key">${R.key.map(([c, t]) => `<li><span>${esc(c)}</span>${tierChip(t)}</li>`).join("")}</ul>${R.note ? `<div class="note">${esc(R.note)}</div>` : ""}</details>`;
+      <h3 style="margin-top:16px">Answers</h3>
+      <div>${R.key.map(([c, t, who, ek]) => `<div class="pin-row click" data-c="${esc(c)}" data-ek="${esc(ek)}" title="Click to reject this answer"><span>${esc(c)} ${who.length ? `<span class="who">← ${esc(who.map(nm).join(", "))}</span>` : ""}</span>${tierChip(t)}</div>`).join("")}</div>
+      ${R.wrong.length ? `<h3 style="margin-top:16px">Not accepted (−${R.pen} pts each)</h3>
+      <div>${R.wrong.map(([t, who, k]) => `<div class="pin-row click" data-t="${esc(t)}" data-k="${esc(k)}" title="Click to accept this answer"><span>${esc(t)} <span class="who">← ${esc(who.map(nm).join(", "))}</span></span>${tierChip(-1)}</div>`).join("")}</div>` : ""}
+      <p class="note">Click any answer to accept or reject it (a typo, a disputed answer). Scores update on every screen.</p>
+      ${R.note ? `<div class="note">${esc(R.note)}</div>` : ""}`;
   } else if (R.g === "math") {
     body = `<div class="stage-head"><span class="badge bg-math">Math Sprint · results</span></div>
       <table class="results-table"><tr><th>#</th><th>Player</th><th>Correct</th><th>Misses</th><th>Pts</th></tr>
@@ -1007,14 +1265,17 @@ function renderRevealStage(){
   $("#nextBtn").onclick = () => {
     H.phase = "lobby"; H.round = null; H.reveal = null;
     if (H.tab === "philo") H.cfg.philo.set = newPhiloSet(H.cfg.philo.count);
-    if (H.tab === "ff") { const pool = FF_PROMPTS.filter(p => !H.used.includes(p.id)); if (pool.length) H.cfg.ff.pid = pool[0].id; }
+    if (H.tab === "geo" || H.tab === "add") { const pool = rfPrompts(H.tab).filter(p => !H.used.includes(p.id)); if (pool.length) H.cfg[H.tab].pid = pool[0].id; }
     pushState(); renderStage();
   };
-  st.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => {
-    const c = tr.dataset.c; if (!c) return;
-    const pr = FF_PROMPTS.find(p => p.id === H.secret.pid), ov = H.overrides[R.rid] = H.overrides[R.rid] || {};
-    const currentlyValid = ov[c] === true || (pr.a.includes(c) && ov[c] !== false);
-    ov[c] = !currentlyValid;
+  st.querySelectorAll(".pin-row.click").forEach(tr => tr.onclick = () => {
+    const pr = H.secret.prompt, ov = H.overrides[R.rid] = H.overrides[R.rid] || {};
+    if (tr.dataset.c !== undefined) {           // a row in Answers → reject it
+      if (tr.dataset.ek) delete ov["a:" + tr.dataset.ek]; else ov["x:" + tr.dataset.c] = true;
+    } else {                                     // a row in Not accepted → accept it
+      const t = tr.dataset.t, c = matchAnswer(pr, t);
+      if (c && ov["x:" + c]) delete ov["x:" + c]; else ov["a:" + tr.dataset.k] = t;
+    }
     computeReveal(); pushState(); renderStage(); renderHostPlayers();
   });
 }
@@ -1091,7 +1352,7 @@ function renderPlayer(force){
   }
   const r = st.round;
   if (st.phase === "question") {
-    if (r.g === "ff") renderFF(app, head, r);
+    if (r.g === "rf") renderRF(app, head, r);
     else if (r.g === "math") renderMath(app, head, r);
     else if (r.g === "philo") renderPhilo(app, head, r);
     playerTick();
@@ -1103,37 +1364,40 @@ function renderPlayer(force){
 function timerHTML(r){ return r.dur ? `<div class="timer"><div id="tbar" style="width:100%"></div></div><div class="timer-txt" id="ttxt"></div>` : ""; }
 function timeUp(){ const r = remNow(); return r !== null && r <= 0; }
 
-// ---- FarFlung (player) ----
-function renderFF(app, head, r){
-  const mine = P.ff[r.rid];
+// ---- Rare Finds (player): name as many answers as you can ----
+function renderRF(app, head, r){
+  const topic = r.geo ? "Geography" : "Additions";
   app.innerHTML = `<div class="player-wrap">${head}
     <div class="ff-card">${PIN_SVG}
-      <div class="ff-label">FarFlung · expedition prompt</div>
+      <div class="ff-label">${topic} · Rare Finds</div>
       <div class="big-q">${esc(r.prompt)}</div>
-      <div class="muted">Pin a country that fits. The rarer your pick, the further you go.</div>
+      <div class="muted">Name as many as you can before time runs out. Rarer answers score more; each wrong one costs ${RF_WRONG_PENALTY} pts.</div>
       ${timerHTML(r)}
-      <div id="ffBody"></div>
+      <div style="margin-top:14px;position:relative">
+        <input id="ffIn" type="text" autocomplete="off" maxlength="${RF_MAX_LEN}" placeholder="Type an answer, press Enter…">
+        <ul class="sugg hidden" id="ffSugg"></ul>
+        <div class="err" id="ffErr"></div>
+        <div class="actions"><button class="primary" id="ffPin">Add answer</button></div>
+      </div>
+      <div class="pin-count" id="ffCount"></div>
+      <ul class="pins" id="ffPins"></ul>
     </div></div>`;
-  drawFFBody(r, !!mine);
-}
-function drawFFBody(r, pinned){
-  const body = $("#ffBody"); if (!body) return;
-  const mine = P.ff[r.rid];
-  if (pinned && mine) {
-    body.innerHTML = `<div class="pinned">📍 ${esc(mine)}</div><div class="actions"><button class="small" id="ffChange" ${timeUp() ? "disabled" : ""}>Change pin</button></div><p class="muted">Locked in. Wait for the reveal.</p>`;
-    $("#ffChange").onclick = () => drawFFBody(r, false);
-    return;
-  }
-  body.innerHTML = `
-    <div style="margin-top:14px;position:relative">
-      <input id="ffIn" type="text" autocomplete="off" placeholder="Type a country…" value="${esc(mine || "")}">
-      <ul class="sugg hidden" id="ffSugg"></ul>
-      <div class="err" id="ffErr"></div>
-      <div class="actions"><button class="primary" id="ffPin">📍 Pin it</button></div>
-    </div>`;
+  const pins = P.ff[r.rid] = P.ff[r.rid] || [];
   const inp = $("#ffIn"), sug = $("#ffSugg"); let hl = -1, items = [];
+  const send = () => Net.presence({ans: {rid: r.rid, cs: pins.slice()}});
+  const has = t => pins.some(x => ansKey(x) === ansKey(t));
+  const drawPins = () => {
+    $("#ffCount").textContent = pins.length ? `${pins.length} answer${pins.length === 1 ? "" : "s"}` : "";
+    $("#ffPins").innerHTML = pins.map((c, i) => `<li>${esc(c)}<button data-i="${i}" title="Remove">×</button></li>`).join("");
+    $("#ffPins").querySelectorAll("button").forEach(b => b.onclick = () => {
+      if (frozen || timeUp()) return;
+      pins.splice(+b.dataset.i, 1); send(); drawPins();
+    });
+  };
+  // Geography: suggest country names (spelling help only — the list is every country, not the answers)
   const draw = () => {
-    items = suggestCountries(inp.value);
+    if (!r.geo) { sug.classList.add("hidden"); return; }
+    items = suggestCountries(inp.value).filter(c => !has(c));
     if (!items.length || (items.length === 1 && resolveCountry(inp.value) === items[0])) { sug.classList.add("hidden"); return; }
     sug.innerHTML = items.map((c, i) => `<li data-i="${i}" class="${i === hl ? "hl" : ""}">${esc(c)}</li>`).join("");
     sug.classList.remove("hidden");
@@ -1141,23 +1405,33 @@ function drawFFBody(r, pinned){
   };
   const submit = () => {
     if (frozen) return;
-    if (timeUp()) { $("#ffErr").textContent = "Time’s up!"; return; }
-    let c = resolveCountry(inp.value);
-    if (!c && hl >= 0 && items[hl]) c = items[hl];
-    if (!c) { const s = suggestCountries(inp.value); if (s.length === 1) c = s[0]; }
-    if (!c) { $("#ffErr").textContent = "That isn’t a recognised country — pick one from the list."; return; }
-    P.ff[r.rid] = c;
-    Net.presence({ans: {rid: r.rid, c}});
-    drawFFBody(r, true);
+    const err = $("#ffErr");
+    if (timeUp()) { err.textContent = "Time’s up!"; return; }
+    let c = inp.value.replace(/\s+/g, " ").trim().slice(0, RF_MAX_LEN);
+    if (!c) return;
+    if (r.geo) {
+      let g = resolveCountry(c);
+      if (!g && hl >= 0 && items[hl]) g = items[hl];
+      if (!g) { const s1 = suggestCountries(c); if (s1.length === 1) g = s1[0]; }
+      if (!g) { err.textContent = "That isn’t a recognised country — pick one from the list."; return; }
+      c = g;
+    }
+    if (has(c)) { err.textContent = `You already said ${c}.`; inp.value = ""; return; }
+    if (pins.length >= RF_MAX_ANSWERS) { err.textContent = `That’s the limit — ${RF_MAX_ANSWERS} answers per question.`; return; }
+    pins.push(c); send();
+    err.textContent = ""; inp.value = ""; hl = -1; sug.classList.add("hidden");
+    drawPins(); inp.focus();
   };
   inp.oninput = () => { hl = -1; $("#ffErr").textContent = ""; draw(); };
   inp.onkeydown = e => {
-    if (e.key === "ArrowDown") { hl = Math.min(items.length - 1, hl + 1); draw(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { hl = Math.max(-1, hl - 1); draw(); e.preventDefault(); }
+    if (e.key === "ArrowDown" && r.geo) { hl = Math.min(items.length - 1, hl + 1); draw(); e.preventDefault(); }
+    else if (e.key === "ArrowUp" && r.geo) { hl = Math.max(-1, hl - 1); draw(); e.preventDefault(); }
     else if (e.key === "Enter") { if (hl >= 0 && items[hl]) inp.value = items[hl]; sug.classList.add("hidden"); submit(); }
   };
   inp.onblur = () => setTimeout(() => sug.classList.add("hidden"), 150);
   $("#ffPin").onclick = submit;
+  drawPins();
+  if (pins.length) send();
   if (!frozen) inp.focus();
 }
 
@@ -1224,7 +1498,8 @@ function playerTick(){
   }
   if (rem !== null && rem <= 0) {
     // lock inputs when time runs out
-    ["#ffIn", "#ffPin", "#ffChange", "#mIn", "#mGo", "#mSkip", "#pGo"].forEach(s => { const e = $(s); if (e) e.disabled = true; });
+    document.querySelectorAll("#ffPins button").forEach(b => b.disabled = true);
+    ["#ffIn", "#ffPin", "#mIn", "#mGo", "#mSkip", "#pGo"].forEach(s => { const e = $(s); if (e) e.disabled = true; });
     document.querySelectorAll(".quote select").forEach(s => s.disabled = true);
   }
   // auto-submit philosophy picks at time-up so partial work counts
@@ -1237,17 +1512,20 @@ function renderPlayerReveal(app, head, r){
   const R = P.board && P.board.reveal && P.board.reveal.rid === r.rid ? P.board.reveal : null;
   if (!R) { app.innerHTML = `<div class="player-wrap">${head}<div class="waiting"><div class="big">Revealing…</div></div></div>`; return; }
   let body = "";
-  if (R.g === "ff") {
-    const me = R.picks.find(p => p[0] === Net.cid);
-    const pickedBy = {}; R.picks.forEach(p => { if (p[2]) (pickedBy[p[2]] = pickedBy[p[2]] || []).push(p[1]); });
+  if (R.g === "rf") {
+    const nm = i => R.players[i] ? R.players[i][1] : "?";
+    const meIdx = R.players.findIndex(p => p[0] === Net.cid), me = R.players[meIdx];
+    const myOk = meIdx < 0 ? [] : R.key.filter(k => k[2].includes(meIdx));
+    const myBad = meIdx < 0 ? [] : R.wrong.filter(w => w[1].includes(meIdx));
+    const rows = myOk.map(([c, t, who]) => `<div class="pin-row"><span>✓ ${esc(c)}${who.length > 1 ? ` <span class="who">(shared ×${who.length})</span>` : ""}</span><span>${tierChip(t)} ${Math.round(TIERS[t].pts / Math.max(1, who.length))} pts</span></div>`).join("")
+      + myBad.map(([t]) => `<div class="pin-row"><span>✗ ${esc(t)}</span><span class="bad">${tierChip(-1)} −${R.pen} pts</span></div>`).join("");
     body = `<div class="ff-card">${PIN_SVG}
-      <div class="ff-label">FarFlung · results</div>
+      <div class="ff-label">${TOPIC_NAME[R.tab] || ""} · results</div>
       <div class="big-q">${esc(R.prompt)}</div>
-      ${me ? `<div class="pinned">📍 ${esc(me[2] || "—")} ${tierChip(me[3] ? me[4] : -1)}</div>
-              <div style="font-size:1.3rem">${me[6]} km${me[5] > 1 ? ` <span class="muted">(shared with ${me[5] - 1} other${me[5] > 2 ? "s" : ""})</span>` : ""}</div>`
-           : '<p class="muted">You didn’t pin a country this round.</p>'}
-      <h3 style="margin-top:18px">Every valid answer</h3>
-      <ul class="answer-key">${R.key.map(([c, t]) => `<li><span>${esc(c)}${pickedBy[c] ? ` <span class="muted">← ${esc(pickedBy[c].join(", "))}</span>` : ""}</span>${tierChip(t)}</li>`).join("")}</ul>
+      ${me ? `<div class="pinned">${me[2]} pts <span class="muted" style="font-size:1rem">· ${me[3]} correct · ${me[4]} wrong</span></div>${rows}`
+           : '<p class="muted">You didn’t give any answers this round.</p>'}
+      <h3 style="margin-top:18px">Every accepted answer</h3>
+      <ul class="answer-key">${R.key.map(([c, t, who]) => `<li><span>${esc(c)}${who.length ? ` <span class="muted">← ${esc(who.map(nm).join(", "))}</span>` : ""}</span>${tierChip(t)}</li>`).join("")}</ul>
       ${R.note ? `<div class="note">${esc(R.note)}</div>` : ""}
     </div>`;
   } else if (R.g === "math") {
@@ -1271,6 +1549,13 @@ function renderPlayerReveal(app, head, r){
    BOOT
    ===================================================================== */
 Net.init();
+Bank.init();
+$("#addBtn").onclick = openAdditions;
+$("#addClose").onclick = () => { $("#addModal").hidden = true; };
+$("#addModal").onclick = e => { if (e.target.id === "addModal") $("#addModal").hidden = true; };
+$("#addSubmit").onclick = submitAddition;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#addModal").hidden) $("#addModal").hidden = true; });
+Net.on("subok", d => { if (d && Net.me.sub && d.id === Net.me.sub.id) Net.presence({sub: null}); });
 $("#roleChip").style.cursor = "pointer";
 $("#roleChip").title = "Leave and choose a different role";
 $("#roleChip").onclick = () => {
