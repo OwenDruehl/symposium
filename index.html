@@ -42,6 +42,11 @@
   .hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:.85rem}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:middle}
   .dot.on{background:var(--teal)} .dot.local{background:var(--gold)}
+  .ctl-key{display:flex;align-items:center;gap:6px;font-size:.85rem;text-transform:none;letter-spacing:0;color:var(--ink);white-space:nowrap;margin:0}
+  .ctl-key input{width:120px;border:none;border-bottom:1.5px solid var(--ink);border-radius:0;padding:2px 4px;font-size:.85rem;background:transparent;margin:0}
+  .ctl-key input::placeholder{color:transparent}
+  .ctl-key input:focus{outline:none;border-bottom-color:var(--gold)}
+  .ctl-key.wrong input{border-bottom-color:var(--pin);animation:shake .3s}
   .chip{display:inline-block;border:1.5px solid var(--ink);border-radius:999px;padding:.1em .7em;font-size:.82rem;white-space:nowrap}
 
   main{max-width:1180px;margin:0 auto;padding:22px 18px 120px}
@@ -207,6 +212,13 @@
     .tabs{grid-template-columns:1fr}
     .answer-key{columns:1}
     .brand small{display:none}
+    .ctl-key{font-size:0}
+    .ctl-key input{width:84px}
+    .ctl-key input::placeholder{color:var(--muted);font-size:.8rem}
+    .brand{letter-spacing:.14em;font-size:1.1rem}
+    #conn{white-space:nowrap}
+    claude-header{padding:10px 12px;gap:8px}
+    .hdr-right{gap:8px}
     .big-q{font-size:1.55rem}
     .math-problem{font-size:2.8rem}
     .sign{padding:26px 22px 18px}
@@ -219,6 +231,9 @@
   <div class="hdr-right">
     <span id="roleChip" class="chip hidden"></span>
     <span id="conn"><span class="dot"></span><span>connecting…</span></span>
+    <label id="ctlKey" class="ctl-key">Become Controller:
+      <input id="ctlKeyIn" type="password" autocomplete="off" spellcheck="false" aria-label="Controller key" placeholder="key">
+    </label>
   </div>
 </claude-header>
 
@@ -547,18 +562,11 @@ function renderLanding(){
     <h1>Symposium</h1>
     </div>
     <div class="rule"></div>
-    <div class="roles">
+    <div class="roles" style="grid-template-columns:1fr;max-width:520px;margin-left:auto;margin-right:auto">
       <div class="role">
-        <h2>Join as a player</h2>
-        <p class="muted">Answer on your own screen. When the controller calls it, your screen freezes and tells you to drink.</p>
+        <h2>Do you have what it takes?</h2>
         <label>Your name<input id="nameIn" type="text" maxlength="24" placeholder="e.g. McFeely" value="${esc(name)}"></label>
         <div class="actions"><button class="primary" id="joinBtn">Join the game</button></div>
-      </div>
-      <div class="role">
-        <h2>Be the controller</h2>
-        <p class="muted">Pick the game and the questions, reveal answers, keep score, and hit <b>DRINK</b> to freeze every screen.</p>
-        <p class="note">One controller per party. On a shared artifact, the controller needs Editor access.</p>
-        <div class="actions"><button id="hostBtn">Open the controller</button></div>
       </div>
     </div>
   </div>`;
@@ -569,7 +577,6 @@ function renderLanding(){
   };
   $("#joinBtn").onclick = join;
   $("#nameIn").onkeydown = e => { if (e.key === "Enter") join(); };
-  $("#hostBtn").onclick = () => { store.set("sym.role", "host", true); startHost(); };
 }
 
 /* =====================================================================
@@ -1270,6 +1277,24 @@ $("#roleChip").onclick = () => {
   if (!confirm("Leave this screen and go back to the start?")) return;
   store.set("sym.role", null, true); location.reload();
 };
+// Header "Become Controller" key
+const CONTROLLER_KEY = "Carlitos";
+(function wireControllerKey(){
+  const box = $("#ctlKey"), inp = $("#ctlKeyIn");
+  if (!box || !inp) return;
+  if (store.get("sym.role", null, true) === "host") { box.classList.add("hidden"); return; }
+  inp.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    if (inp.value.trim() === CONTROLLER_KEY) {
+      store.set("sym.role", "host", true);
+      location.reload();
+    } else {
+      inp.value = "";
+      box.classList.remove("wrong"); void box.offsetWidth; box.classList.add("wrong");
+      toast("Wrong controller key.");
+    }
+  });
+})();
 (function boot(){
   const role = store.get("sym.role", null, true);
   const name = store.get("sym.name", "");
