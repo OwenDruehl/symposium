@@ -1,0 +1,73 @@
+"""Copy the Additions question bank from Firebase into questions/additions.json.
+
+Run by .github/workflows/backup-additions.yml. It signs in to Firebase the same way the
+game does (anonymous sign-in with the public web API key), reads additions/, and merges
+them into the file: [["Title", "Answer 1", "Answer 2", ...], ...].
+Questions already in the file are kept even if they were deleted in the game.
+"""
+import json
+import os
+import urllib.request
+
+API_KEY = os.environ["FIREBASE_API_KEY"]
+DB_URL = os.environ["FIREBASE_DB_URL"].rstrip("/")
+OUT = "questions/additions.json"
+
+
+def fetch_json(url, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def as_list(v):
+    """Firebase can return an array either as a list or as {"0": ..., "1": ...}."""
+    if isinstance(v, list):
+        return v
+    if isinstance(v, dict):
+        return [v[k] for k in sorted(v, key=lambda k: int(k) if str(k).isdigit() else 10**9)]
+    return []
+
+
+def main():
+    token = fetch_json(
+        f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={API_KEY}",
+        {"returnSecureToken": True},
+    )["idToken"]
+    data = fetch_json(f"{DB_URL}/additions.json?auth={token}") or {}
+
+    recs = []
+    for rec in data.values() if isinstance(data, dict) else []:
+        if not isinstance(rec, dict):
+            continue
+        item = [str(x).strip() for x in as_list(rec.get("item")) if isinstance(x, str) and x.strip()]
+        if len(item) >= 3:
+            recs.append((rec.get("at", 0) if isinstance(rec.get("at"), (int, float)) else 0, item))
+    recs.sort(key=lambda r: r[0])
+
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            existing = [q for q in json.load(f) if isinstance(q, list) and q]
+    except (FileNotFoundError, json.JSONDecodeError):
+        existing = []
+
+    # Same title (ignoring case) = same question: the Firebase version wins; everything else is kept.
+    merged, index = [], {}
+    for q in existing + [item for _, item in recs]:
+        key = str(q[0]).strip().lower()
+        if key in index:
+            merged[index[key]] = q
+        else:
+            index[key] = len(merged)
+            merged.append(q)
+
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(merged, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print(f"{len(recs)} question(s) in Firebase, {len(merged)} in {OUT}.")
+
+
+if __name__ == "__main__":
+    main()
